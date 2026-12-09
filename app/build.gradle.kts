@@ -125,10 +125,15 @@ val paraPlay = canal == "play"
 
 android {
     namespace = "com.carlosalbertoxw.ollin.finanzas"
-    // 37 para compilar y 36 para el comportamiento: AndroidX 2026.09 exige
-    // compilar contra la API 37, pero subir targetSdk cambia como se porta la
-    // app en el telefono, y eso va aparte y con sus propias pruebas.
-    compileSdk = 37
+    // 37.2 para compilar y 36 para el comportamiento: Compose 1.13 (BOM
+    // 2026.12) exige compilar contra la API 37.1 o posterior, pero subir
+    // targetSdk cambia como se porta la app en el telefono, y eso va aparte y
+    // con sus propias pruebas.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.carlosalbertoxw.ollin.finanzas"
