@@ -49,6 +49,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -60,6 +61,7 @@ import com.carlosalbertoxw.ollin.finanzas.data.excel.OpcionesImportacion
 import com.carlosalbertoxw.ollin.finanzas.data.excel.ResultadoImportacion
 import com.carlosalbertoxw.ollin.finanzas.data.excel.Severidad
 import com.carlosalbertoxw.ollin.finanzas.data.excel.XlsxLector
+import com.carlosalbertoxw.ollin.finanzas.data.notify.Recordatorios
 import com.carlosalbertoxw.ollin.finanzas.data.prefs.Ajustes
 import com.carlosalbertoxw.ollin.finanzas.data.prefs.AjustesRepositorio
 import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
@@ -117,7 +119,12 @@ fun ArchivoPantalla(
     alNoSalirAlSistema: () -> Unit,
     alCerrar: () -> Unit
 ) {
-    val vm = recuerdaVm("archivo") { ArchivoVm(repo, ajustes, revisaCalidad) }
+    val contexto = LocalContext.current.applicationContext
+    val vm = recuerdaVm("archivo") {
+        ArchivoVm(repo, ajustes, revisaCalidad) { hora, minuto ->
+            Recordatorios.reprogramaRevisionDiaria(contexto, hora, minuto)
+        }
+    }
     val ajustes by vm.ajustes.collectAsStateWithLifecycle()
     val estado by vm.estado.collectAsStateWithLifecycle()
     val total by vm.totalMovimientos.collectAsStateWithLifecycle()
@@ -206,7 +213,9 @@ fun ArchivoPantalla(
             Text(
                 "Lee un .xlsx y reconoce sus encabezados sin importar acentos ni mayúsculas. " +
                     "Al entrar corrige lo que encuentre mal. Además de los movimientos, entran " +
-                    "Diccionarios, Presupuesto y Compromisos si el libro trae esas pestañas.",
+                    "Diccionarios, Presupuesto, Compromisos, Tipos de cuenta, Reglas y " +
+                    "Configuración si el libro trae esas pestañas. Tus ajustes vuelven; el " +
+                    "candado no viaja nunca.",
                 style = MaterialTheme.typography.bodySmall,
                 color = colores.textoTenue
             )
@@ -471,6 +480,12 @@ private fun ResumenImportacion(
             }
             if (resultado.compromisosImportados > 0) {
                 Text("· ${resultado.compromisosImportados} compromisos")
+            }
+            if (resultado.tiposDeCuentaCreados.isNotEmpty()) {
+                Text("· Tipos de cuenta nuevos: ${resultado.tiposDeCuentaCreados.joinToString()}")
+            }
+            if (resultado.reglasImportadas > 0) {
+                Text("· ${resultado.reglasImportadas} reglas de categoría")
             }
             if (resultado.sinCategoria > 0) {
                 Text("· ${resultado.sinCategoria} movimientos sin categoría")

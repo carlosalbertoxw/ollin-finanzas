@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
+import com.carlosalbertoxw.ollin.finanzas.data.excel.Diagnostico
 import com.carlosalbertoxw.ollin.finanzas.data.excel.DiagnosticoAgrupado
 import com.carlosalbertoxw.ollin.finanzas.data.excel.EsquemaExportacion
 import com.carlosalbertoxw.ollin.finanzas.data.excel.HojaExportable
@@ -62,6 +63,8 @@ import com.carlosalbertoxw.ollin.finanzas.data.excel.Severidad
 import com.carlosalbertoxw.ollin.finanzas.data.excel.XlsxLector
 import com.carlosalbertoxw.ollin.finanzas.data.prefs.Ajustes
 import com.carlosalbertoxw.ollin.finanzas.data.prefs.AjustesRepositorio
+import com.carlosalbertoxw.ollin.finanzas.data.prefs.ConfiguracionExportable
+import com.carlosalbertoxw.ollin.finanzas.data.prefs.aplicaConfiguracion
 import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
 import com.carlosalbertoxw.ollin.finanzas.data.seguridad.ControlBloqueo
 import com.carlosalbertoxw.ollin.finanzas.domain.usecase.RevisaCalidad
@@ -96,7 +99,12 @@ sealed interface EstadoArchivo {
 class ArchivoVm(
     private val repo: FinanzasRepositorio,
     private val prefs: AjustesRepositorio,
-    private val revisaCalidad: RevisaCalidad
+    private val revisaCalidad: RevisaCalidad,
+    /**
+     * Vuelve a programar el aviso diario cuando la hoja Configuracion trae otra
+     * hora. Lo pasa la pantalla, que tiene el contexto para hacerlo.
+     */
+    private val reprogramaAviso: (hora: Int, minuto: Int) -> Unit = { _, _ -> }
 ) : ViewModel() {
 
     val ajustes: StateFlow<Ajustes> = prefs.ajustes
@@ -147,7 +155,10 @@ class ArchivoVm(
                     )
                 )
             }.fold(
-                onSuccess = { resultado ->
+                onSuccess = { importado ->
+                    // La configuracion va despues de la base y fuera de su
+                    // transaccion: solo se aplica si los datos ya entraron bien.
+                    val resultado = conConfiguracion(importado)
                     // La auditoria corre aqui, sobre los datos ya importados,
                     // para saber si mandar a Salud tiene algo que ofrecer.
                     val hallazgos = runCatching { revisaCalidad.ejecuta().size }
@@ -159,11 +170,42 @@ class ArchivoVm(
         }
     }
 
+    /**
+     * Aplica la hoja Configuracion y lo cuenta en el resultado. Si algo falla
+     * al escribir las preferencias, la importacion de datos ya quedo hecha y
+     * se dice, en vez de darla entera por fallida.
+     */
+    private suspend fun conConfiguracion(resultado: ResultadoImportacion): ResultadoImportacion {
+        if (resultado.configuracion.isEmpty()) return resultado
+        val aplicada = runCatching { prefs.aplicaConfiguracion(resultado.configuracion) }
+            .getOrElse {
+                return resultado.copy(
+                    diagnosticos = resultado.diagnosticos + Diagnostico(
+                        Severidad.AVISO,
+                        "No se pudo aplicar la hoja Configuración. Tus ajustes quedaron como estaban."
+                    )
+                )
+            }
+        aplicada.horaDeAviso?.let { (hora, minuto) -> reprogramaAviso(hora, minuto) }
+        return if (aplicada.ajustes.isEmpty()) {
+            resultado
+        } else {
+            resultado.copy(
+                diagnosticos = resultado.diagnosticos + Diagnostico(
+                    Severidad.INFO,
+                    "Se aplicaron ${aplicada.ajustes.size} ajustes de la hoja Configuración."
+                )
+            )
+        }
+    }
+
     fun exporta(uri: Uri) {
         _estado.value = EstadoArchivo.Trabajando("Generando el libro…")
         viewModelScope.launch {
             val a = ajustes.value
-            runCatching { repo.exporta(uri, a.esquema, a.hojas) }.fold(
+            runCatching {
+                repo.exporta(uri, a.esquema, a.hojas, ConfiguracionExportable.filas(a))
+            }.fold(
                 onSuccess = {
                     // La semana del recordatorio vuelve a contar desde aqui:
                     // acaba de hacerse lo que el aviso pediria.

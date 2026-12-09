@@ -200,7 +200,11 @@ class ExcelRoundTripTest {
                 "Transferencias",
                 "Compromisos",
                 "Registros",
-                "Diccionarios"
+                "Diccionarios",
+                // Las de configuracion van siempre, al final.
+                "Tipos de cuenta",
+                "Reglas",
+                "Configuracion"
             ),
             libro.hojas.map { it.nombre }
         )
@@ -271,7 +275,11 @@ class ExcelRoundTripTest {
                 .escribeEn(it)
         }
         val libro = archivo.inputStream().use(XlsxLector::lee)
-        assertEquals(listOf("Registros", "Diccionarios"), libro.hojas.map { it.nombre })
+        // Las de configuracion son obligatorias: un respaldo minimo tambien las lleva.
+        assertEquals(
+            listOf("Registros", "Diccionarios", "Tipos de cuenta", "Reglas", "Configuracion"),
+            libro.hojas.map { it.nombre }
+        )
     }
 
     @Test

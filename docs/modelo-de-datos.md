@@ -1,6 +1,6 @@
 # Modelo de datos
 
-Room sobre SQLite cifrado. Seis tablas, versión de esquema **1** y esquemas exportados en `app/schemas/`, que se versionan en git.
+Room sobre SQLite cifrado. Siete tablas, versión de esquema **2** y esquemas exportados en `app/schemas/`, que se versionan en git.
 
 Las entidades de Room son también el modelo de dominio: [`Entidades.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/db/Entidades.kt).
 
@@ -14,7 +14,8 @@ Dónde está el dinero. Índice único por `nombre`.
 |---|---|---|
 | `id` | Long | Autogenerado |
 | `nombre` | String | Único |
-| `tipo` | `TipoCuenta` | Decide si el saldo es liquidez, deuda o patrimonio no líquido |
+| `tipo` | `TipoCuenta` | Decide si el saldo es liquidez, deuda o patrimonio no líquido. Es copia de la `base` de su tipo propio |
+| `tipoDeCuentaId` | Long? | El [tipo propio](#tipo_cuenta) en que se agrupa. Llave foránea con `SET NULL`; solo es nula entre la migración de la versión 1 y el arranque que se lo asigna |
 | `medioPorDefecto` | `Medio` | Medio sugerido al capturar. Evita marcar la cartera como electrónica |
 | `soloElectronico` | Boolean | Por esta cuenta no puede pasar dinero en mano |
 | `limiteCentavos` | Long? | Solo tarjetas; permite mostrar el % de uso |
@@ -24,6 +25,23 @@ Dónde está el dinero. Índice único por `nombre`.
 `soloElectronico` es una regla **de la cuenta y no del tipo**: una tarjeta no se cobra en efectivo, pero un préstamo familiar registrado con el mismo tipo sí puede recibir dinero en mano.
 
 `incluirEnPatrimonio` existe para el dinero que pasa por tus manos sin ser tuyo: se sigue registrando, pero no infla el patrimonio ni los meses de colchón.
+
+### `tipo_cuenta`
+
+Los tipos de cuenta propios: "Tarjetas", "Afore", "Cuentas de la empresa". Agrupan las cuentas en la pantalla de Cuentas y en el Balance del `.xlsx` con el nombre que les pongas. Índice único por `nombre`.
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | Long | Autogenerado |
+| `nombre` | String | Único |
+| `base` | `TipoCuenta` | Con cuál de los seis de fábrica se comporta |
+| `orden` | Int | |
+
+**Un tipo propio no inventa reglas.** Cada uno se comporta como una de las seis naturalezas de `TipoCuenta`, y de esa sale todo: si su saldo es liquidez o deuda, si captura en efectivo, si recibe compras de patrimonio, si admite ajustes de valor. Así ningún cálculo se encuentra con un tipo que no sabe tratar.
+
+`cuenta.tipo` repite la base de su tipo a propósito: todos los cálculos y consultas ya leen esa columna, y unirla con `tipo_cuenta` en cada uno solo agregaría joins. El precio es mantenerlas iguales, y lo paga el repositorio en dos lugares: `guardaCuenta` le pone a la cuenta la base de su tipo, y `guardaTipoDeCuenta`, al cambiarle la base a un tipo, se la cambia a todas sus cuentas en la misma transacción (y si la base nueva es efectivo, además pasan a capturar en efectivo).
+
+Los seis de fábrica son renglones como cualquier otro: se renombran y se borran. Un tipo solo se borra si ya no agrupa ninguna cuenta. Si alguna vez una cuenta necesita una naturaleza de la que ya no queda tipo —al importar, por ejemplo—, [`TiposDeCuenta`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/db/TiposDeCuenta.kt) crea uno con el nombre de esa naturaleza. Esa clase es la única que decide el tipo de una cuenta nueva: la usan el arranque, el repositorio y la importación.
 
 ### `categoria`
 
@@ -95,11 +113,13 @@ Traduce una descripción a su categoría. Es lo que permite que un libro con pur
 |---|---|
 | `clave` | Descripción normalizada (sin acentos, minúsculas) |
 | `categoriaId` | |
-| `generadoPorSistema` | Falso cuando lo corrigió el usuario; así no lo pisa una resiembra |
+| `generadoPorSistema` | Falso cuando es del usuario —aprendida al capturar o escrita en Reglas—; así no la pisa una resiembra |
 
-La clave puede llevar sufijo `|TIPO` cuando la misma descripción significa cosas distintas según la dirección: los intereses son ingreso cuando entran y comisión del banco cuando salen.
+La clave puede llevar sufijo `|ENTRADA` o `|SALIDA` cuando la misma descripción significa cosas distintas según la dirección: los intereses son ingreso cuando entran y comisión del banco cuando salen. [`ClaveRegla`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/domain/model/Reglas.kt) la lee y la arma por partes, y `categoriaPara` resuelve en el mismo orden en todos lados: primero la regla de ese sentido, luego la que vale para los dos.
 
-El mapeo se alimenta de tres fuentes: cada categoría hoja se mapea a sí misma por nombre, los alias explícitos de `Semilla.ALIAS_DESCRIPCION`, y lo que aprende el repositorio cada vez que eliges una categoría para una descripción.
+El mapeo se alimenta de cuatro fuentes: cada categoría hoja se mapea a sí misma por nombre, los alias explícitos de `Semilla.ALIAS_DESCRIPCION`, lo que aprende el repositorio cada vez que eliges una categoría para una descripción, y lo que escribes a mano en **Ajustes → Reglas de categoría** (también desde Categorías). Esa pantalla muestra la tabla entera y deja crear, corregir y borrar cada regla; guardar una a mano la marca como del usuario.
+
+Se usa en tres lugares: al **capturar** —escribir la descripción elige la categoría mientras no hayas elegido una tú—, al **importar** un `.xlsx` y al **reparar** movimientos sin categoría desde Salud de los datos.
 
 ## El dinero y las fechas
 
@@ -160,6 +180,7 @@ Al otro lado de cada versión publicada hay un teléfono con un libro de finanza
 | Versión | Cambio |
 |---|---|
 | 1 | Esquema inicial |
+| 2 | `tipo_cuenta` y `cuenta.tipoDeCuentaId`: los tipos de cuenta propios |
 
 La versión vigente es la constante `VERSION_BASE` en [`OllinDatabase.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/db/OllinDatabase.kt). Vive fuera de la clase a propósito: así una prueba de la JVM puede leerla sin cargar Room ni Android.
 

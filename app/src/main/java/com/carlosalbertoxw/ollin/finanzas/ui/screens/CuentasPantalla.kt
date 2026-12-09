@@ -47,6 +47,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carlosalbertoxw.ollin.finanzas.data.db.Cuenta
 import com.carlosalbertoxw.ollin.finanzas.data.db.SaldoCuenta
+import com.carlosalbertoxw.ollin.finanzas.data.db.TipoDeCuenta
 import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Dinero
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
@@ -67,10 +68,17 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
     val vm = recuerdaVm("cuentas") { CuentasVm(repo) }
     val saldos by vm.saldos.collectAsStateWithLifecycle()
     val cuentas by vm.cuentas.collectAsStateWithLifecycle()
+    val tipos by vm.tipos.collectAsStateWithLifecycle()
     val colores = LocalColoresOllin.current
 
     var editando by remember { mutableStateOf<Cuenta?>(null) }
+    var editandoTipo by remember { mutableStateOf<TipoDeCuenta?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
+
+    // Las cuentas sin tipo conocido solo existen un momento, entre la
+    // migracion y el arranque que se los asigna. Mientras, van por naturaleza.
+    val idsDeTipos = tipos.mapTo(HashSet()) { it.id }
+    val sueltas = saldos.filter { it.tipoDeCuentaId == null || it.tipoDeCuentaId !in idsDeTipos }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
@@ -82,7 +90,14 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
             },
             actions = {
                 IconButton(onClick = {
-                    editando = Cuenta(nombre = "", tipo = TipoCuenta.DEBITO, orden = cuentas.size)
+                    val inicial = tipos.firstOrNull { it.base == TipoCuenta.DEBITO }
+                        ?: tipos.firstOrNull()
+                    editando = Cuenta(
+                        nombre = "",
+                        tipo = inicial?.base ?: TipoCuenta.DEBITO,
+                        orden = cuentas.size,
+                        tipoDeCuentaId = inicial?.id
+                    )
                 }) { Icon(Icons.Filled.Add, contentDescription = "Nueva cuenta") }
             }
         )
@@ -91,15 +106,47 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
             Modifier.fillMaxSize(),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp)
         ) {
-            TipoCuenta.entries.forEach { tipo ->
-                val delTipo = saldos.filter { it.tipo == tipo }
-                if (delTipo.isEmpty()) return@forEach
+            // Todos los tipos, tambien los que aun no tienen cuentas: si no se
+            // vieran no habria donde tocarlos para renombrarlos o borrarlos.
+            val grupos = tipos.map { tipo ->
+                Triple(tipo, tipo.nombre, saldos.filter { it.tipoDeCuentaId == tipo.id })
+            } + sueltas.groupBy { it.tipo }.map { (base, delTipo) ->
+                Triple(null, base.etiqueta, delTipo)
+            }
 
-                item(key = "cab-${tipo.name}") {
-                    SeccionTitulo(tipo.etiqueta, Modifier.padding(vertical = 10.dp)) {
-                        TextoDinero(
-                            delTipo.sumOf { it.saldoCentavos },
-                            coloreado = tipo.esDeuda
+            grupos.forEach { (tipo, nombre, delTipo) ->
+                item(key = "cab-${tipo?.id ?: nombre}") {
+                    val base = tipo?.base ?: delTipo.first().tipo
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = tipo != null) { editandoTipo = tipo }
+                            .padding(vertical = 10.dp)
+                    ) {
+                        SeccionTitulo(nombre) {
+                            TextoDinero(
+                                delTipo.sumOf { it.saldoCentavos },
+                                coloreado = base.esDeuda
+                            )
+                        }
+                        // La naturaleza solo se dice cuando el nombre no la dice ya.
+                        if (nombre != base.etiqueta) {
+                            Text(
+                                "Se comporta como ${base.etiqueta}",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colores.textoTenue
+                            )
+                        }
+                    }
+                }
+
+                if (delTipo.isEmpty()) {
+                    item(key = "vacio-${tipo?.id ?: nombre}") {
+                        Text(
+                            "Sin cuentas",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colores.textoTenue,
+                            modifier = Modifier.padding(bottom = 8.dp)
                         )
                     }
                 }
@@ -137,11 +184,25 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
             }
 
             item {
-                Spacer(Modifier.height(24.dp))
+                TextButton(
+                    onClick = {
+                        editandoTipo = TipoDeCuenta(nombre = "", base = TipoCuenta.DEBITO)
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text("Nuevo tipo de cuenta") }
+                Spacer(Modifier.height(12.dp))
                 Text(
-                    "Las cuentas de tipo Activo (terreno, cripto, bienes) hacen que comprar " +
-                        "patrimonio deje de verse como gasto: el dinero sale de una cuenta y " +
-                        "entra a otra, en vez de desaparecer.",
+                    "Toca el nombre de un tipo para renombrarlo o cambiar cómo se comporta. " +
+                        "Cada tipo se comporta como uno de los seis de fábrica: de ahí sale si " +
+                        "su saldo es liquidez, deuda o patrimonio.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colores.textoTenue
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    "Las cuentas que se comportan como Activo (terreno, cripto, bienes) hacen " +
+                        "que comprar patrimonio deje de verse como gasto: el dinero sale de una " +
+                        "cuenta y entra a otra, en vez de desaparecer.",
                     style = MaterialTheme.typography.bodySmall,
                     color = colores.textoTenue
                 )
@@ -149,9 +210,28 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
         }
     }
 
+    editandoTipo?.let { tipo ->
+        DialogoTipoDeCuenta(
+            tipo = tipo,
+            cuentasDelTipo = saldos.count { it.tipoDeCuentaId == tipo.id && tipo.id != 0L },
+            alGuardar = { propuesta ->
+                vm.guardaTipo(
+                    tipo = propuesta,
+                    alLograr = { editandoTipo = null },
+                    alFallar = { aviso = it }
+                )
+            },
+            alEliminar = {
+                vm.eliminaTipo(tipo, alLograr = { editandoTipo = null }, alFallar = { aviso = it })
+            },
+            alCancelar = { editandoTipo = null }
+        )
+    }
+
     editando?.let { cuenta ->
         DialogoCuenta(
             cuenta = cuenta,
+            tipos = tipos,
             // El dialogo se cierra hasta que el guardado pasa: si el nombre choca,
             // se queda abierto con todo lo capturado para corregir solo eso.
             alGuardar = { propuesta ->
@@ -183,12 +263,17 @@ fun CuentasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
 @Composable
 private fun DialogoCuenta(
     cuenta: Cuenta,
+    tipos: List<TipoDeCuenta>,
     alGuardar: (Cuenta) -> Unit,
     alEliminar: () -> Unit,
     alCancelar: () -> Unit
 ) {
     var nombre by remember(cuenta.id) { mutableStateOf(cuenta.nombre) }
-    var tipo by remember(cuenta.id) { mutableStateOf(cuenta.tipo) }
+    var tipoDeCuentaId by remember(cuenta.id) { mutableStateOf(cuenta.tipoDeCuentaId) }
+    val tipoElegido = tipos.firstOrNull { it.id == tipoDeCuentaId }
+    // La naturaleza la dicta el tipo elegido. Sin tipo todavia —la lista aun no
+    // llega—, la que ya traia la cuenta.
+    val tipo = tipoElegido?.base ?: cuenta.tipo
     var limite by remember(cuenta.id) {
         mutableStateOf(cuenta.limiteCentavos?.let { Dinero.aTextoHoja(it) } ?: "")
     }
@@ -220,10 +305,11 @@ private fun DialogoCuenta(
 
                 ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }) {
                     OutlinedTextField(
-                        value = tipo.etiqueta,
+                        value = tipoElegido?.nombre ?: tipo.etiqueta,
                         onValueChange = {},
                         readOnly = true,
-                        label = { Text("Naturaleza") },
+                        label = { Text("Tipo") },
+                        supportingText = { Text(tipo.comportamiento) },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(abierto) },
                         modifier = Modifier
                             .fillMaxWidth()
@@ -233,16 +319,18 @@ private fun DialogoCuenta(
                         expanded = abierto,
                         onDismissRequest = { abierto = false }
                     ) {
-                        TipoCuenta.entries.forEach { opcion ->
+                        tipos.forEach { opcion ->
                             DropdownMenuItem(
-                                text = { Text(opcion.etiqueta) },
+                                text = { Text(opcion.nombre) },
                                 onClick = {
-                                    tipo = opcion
                                     // Al cambiar de naturaleza se propone el valor
                                     // habitual; una tarjeta nace solo electronica
                                     // y un prestamo no. Se puede corregir abajo.
-                                    soloElectronico = opcion == TipoCuenta.CREDITO ||
-                                        opcion == TipoCuenta.CREDITO_MSI
+                                    if (opcion.base != tipo) {
+                                        soloElectronico = opcion.base == TipoCuenta.CREDITO ||
+                                            opcion.base == TipoCuenta.CREDITO_MSI
+                                    }
+                                    tipoDeCuentaId = opcion.id
                                     abierto = false
                                 }
                             )
@@ -318,6 +406,7 @@ private fun DialogoCuenta(
                         cuenta.copy(
                             nombre = nombre.trim(),
                             tipo = tipo,
+                            tipoDeCuentaId = tipoDeCuentaId,
                             medioPorDefecto = medioFinal,
                             limiteCentavos = Dinero.parsea(limite)?.let { kotlin.math.abs(it) },
                             incluirEnPatrimonio = enPatrimonio,
@@ -331,6 +420,100 @@ private fun DialogoCuenta(
         dismissButton = {
             Row {
                 if (cuenta.id != 0L) {
+                    TextButton(onClick = alEliminar) { Text("Eliminar") }
+                }
+                TextButton(onClick = alCancelar) { Text("Cancelar") }
+            }
+        }
+    )
+}
+
+/**
+ * Crear, renombrar o borrar un tipo de cuenta, y elegir con cual de los seis
+ * de fabrica se comporta.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialogoTipoDeCuenta(
+    tipo: TipoDeCuenta,
+    cuentasDelTipo: Int,
+    alGuardar: (TipoDeCuenta) -> Unit,
+    alEliminar: () -> Unit,
+    alCancelar: () -> Unit
+) {
+    var nombre by remember(tipo.id) { mutableStateOf(tipo.nombre) }
+    var base by remember(tipo.id) { mutableStateOf(tipo.base) }
+    var abierto by remember { mutableStateOf(false) }
+    val tenue = LocalColoresOllin.current.textoTenue
+
+    AlertDialog(
+        onDismissRequest = alCancelar,
+        title = { Text(if (tipo.id == 0L) "Nuevo tipo de cuenta" else "Editar tipo de cuenta") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = nombre,
+                    onValueChange = { nombre = it },
+                    label = { Text("Nombre") },
+                    singleLine = true
+                )
+
+                ExposedDropdownMenuBox(expanded = abierto, onExpandedChange = { abierto = it }) {
+                    OutlinedTextField(
+                        value = base.etiqueta,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Se comporta como") },
+                        supportingText = { Text(base.comportamiento) },
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(abierto) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                    )
+                    ExposedDropdownMenu(
+                        expanded = abierto,
+                        onDismissRequest = { abierto = false }
+                    ) {
+                        TipoCuenta.entries.forEach { opcion ->
+                            DropdownMenuItem(
+                                text = { Text(opcion.etiqueta) },
+                                onClick = {
+                                    base = opcion
+                                    abierto = false
+                                }
+                            )
+                        }
+                    }
+                }
+
+                if (cuentasDelTipo > 0 && base != tipo.base) {
+                    Text(
+                        (if (cuentasDelTipo == 1) "Su cuenta" else "Sus $cuentasDelTipo cuentas") +
+                            " también pasarán a comportarse así, y su saldo se contará de " +
+                            "otra forma en el tablero y el balance.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalColoresOllin.current.alerta
+                    )
+                }
+
+                if (tipo.id != 0L && cuentasDelTipo > 0) {
+                    Text(
+                        "Para borrarlo, primero mueve sus cuentas a otro tipo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = tenue
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { alGuardar(tipo.copy(nombre = nombre.trim(), base = base)) },
+                enabled = nombre.isNotBlank()
+            ) { Text("Guardar") }
+        },
+        dismissButton = {
+            Row {
+                if (tipo.id != 0L && cuentasDelTipo == 0) {
                     TextButton(onClick = alEliminar) { Text("Eliminar") }
                 }
                 TextButton(onClick = alCancelar) { Text("Cancelar") }

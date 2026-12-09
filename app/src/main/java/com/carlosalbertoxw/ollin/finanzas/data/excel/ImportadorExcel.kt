@@ -7,6 +7,7 @@ import com.carlosalbertoxw.ollin.finanzas.data.db.Compromiso
 import com.carlosalbertoxw.ollin.finanzas.data.db.CompromisoDao
 import com.carlosalbertoxw.ollin.finanzas.data.db.Cuenta
 import com.carlosalbertoxw.ollin.finanzas.data.db.CuentaDao
+import com.carlosalbertoxw.ollin.finanzas.data.db.MapeoDescripcion
 import com.carlosalbertoxw.ollin.finanzas.data.db.MapeoDescripcionDao
 import com.carlosalbertoxw.ollin.finanzas.data.db.Movimiento
 import com.carlosalbertoxw.ollin.finanzas.data.db.MovimientoDao
@@ -14,6 +15,8 @@ import com.carlosalbertoxw.ollin.finanzas.data.db.OllinDatabase
 import com.carlosalbertoxw.ollin.finanzas.data.db.Presupuesto
 import com.carlosalbertoxw.ollin.finanzas.data.db.PresupuestoDao
 import com.carlosalbertoxw.ollin.finanzas.data.db.Semilla
+import com.carlosalbertoxw.ollin.finanzas.data.db.TiposDeCuenta
+import com.carlosalbertoxw.ollin.finanzas.domain.model.ClaveRegla
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Contraparte
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCategoria
@@ -49,6 +52,7 @@ class ImportadorExcel(private val db: OllinDatabase) {
     private val mapeoDao: MapeoDescripcionDao = db.mapeoDescripcionDao()
     private val presupuestoDao: PresupuestoDao = db.presupuestoDao()
     private val compromisoDao: CompromisoDao = db.compromisoDao()
+    private val tiposDeCuenta = TiposDeCuenta(db.tipoDeCuentaDao(), cuentaDao)
 
     private companion object {
         val SINONIMOS: Map<String, List<String>> = mapOf(
@@ -100,6 +104,13 @@ class ImportadorExcel(private val db: OllinDatabase) {
         val libro = XlsxLector.lee(entrada)
 
         return db.withTransaction {
+            // Los tipos de cuenta antes que todo: las cuentas de Diccionarios y
+            // de Registros se agrupan en ellos al crearse.
+            val tiposCreados = if (opciones.importarOtrasHojas) {
+                aplicaTiposDeCuenta(libro)
+            } else {
+                emptyList()
+            }
             val diccionarios = if (opciones.importarOtrasHojas) {
                 LectorCatalogos.leeDiccionarios(libro)
             } else {
@@ -120,6 +131,13 @@ class ImportadorExcel(private val db: OllinDatabase) {
             if (opciones.importarOtrasHojas) {
                 resultado = conPresupuestos(libro, resultado, opciones)
                 resultado = conCompromisos(libro, resultado, opciones)
+                // Las reglas despues de las categorias, que ya entraron con
+                // Diccionarios y Registros: una regla apunta a una que exista.
+                resultado = conReglas(libro, resultado, delLibro)
+                resultado = resultado.copy(
+                    tiposDeCuentaCreados = tiposCreados,
+                    configuracion = LectorCatalogos.leeConfiguracion(libro)
+                )
             }
 
             // Al final de todo: las metas y los compromisos tambien sostienen
@@ -129,6 +147,89 @@ class ImportadorExcel(private val db: OllinDatabase) {
             }
             if (hoja == null) resultado.conAvisoDeHojaFaltante() else resultado
         }
+    }
+
+    /**
+     * La hoja Tipos de cuenta: actualiza los que ya existen y crea los que
+     * faltan. No borra ninguno, ni con reemplazar: un tipo sin cuentas no
+     * estorba, y borrarlo seria tirar una forma de agrupar que alguien eligio.
+     */
+    private suspend fun aplicaTiposDeCuenta(libro: LibroLeido): List<String> {
+        val declarados = LectorCatalogos.leeTiposDeCuenta(libro) ?: return emptyList()
+        return declarados.mapNotNull { declarado ->
+            tiposDeCuenta.aplica(declarado.nombre, declarado.base, declarado.orden)?.nombre
+        }
+    }
+
+    /**
+     * La hoja Reglas: la regla que ya existe con esa descripcion y ese sentido
+     * cambia a la categoria del libro; la que falta se crea. No borra las que
+     * el libro no trae.
+     *
+     * La categoria se busca por nombre y grupo, porque dos rubros pueden tener
+     * una hija con el mismo nombre. Una regla cuya categoria no existe no se
+     * importa: inventarle la categoria seria adivinar su naturaleza.
+     */
+    private suspend fun conReglas(
+        libro: LibroLeido,
+        resultado: ResultadoImportacion,
+        delLibro: ClavesDelLibro
+    ): ResultadoImportacion {
+        val declaradas = LectorCatalogos.leeReglas(libro) ?: return resultado
+        val categorias = categoriaDao.todas()
+        val porId = categorias.associateBy { it.id }
+        var aplicadas = 0
+        var sinCategoria = 0
+
+        declaradas.forEach { regla ->
+            val nombre = regla.categoria.normalizaClave()
+            val candidatas = categorias.filter { it.nombre.normalizaClave() == nombre }
+            val categoria = regla.grupo?.normalizaClave()?.let { grupo ->
+                candidatas.firstOrNull { porId[it.padreId]?.nombre?.normalizaClave() == grupo }
+            } ?: candidatas.firstOrNull { it.padreId != null } ?: candidatas.firstOrNull()
+            if (categoria == null) {
+                sinCategoria++
+                return@forEach
+            }
+            val clave = ClaveRegla.de(regla.descripcion, regla.alcance)
+            if (clave.descripcion.isEmpty()) return@forEach
+            delLibro.anotaCategoria(categoria.nombre)
+
+            val deFabrica = regla.deFabrica ?: false
+            val existente = mapeoDao.porClave(clave.clave)
+            if (existente == null) {
+                mapeoDao.guarda(
+                    MapeoDescripcion(
+                        clave = clave.clave,
+                        categoriaId = categoria.id,
+                        generadoPorSistema = deFabrica
+                    )
+                )
+            } else {
+                val actualizada = existente.copy(
+                    categoriaId = categoria.id,
+                    generadoPorSistema = deFabrica
+                )
+                if (actualizada != existente) mapeoDao.actualiza(actualizada)
+            }
+            aplicadas++
+        }
+
+        val avisos = if (sinCategoria == 0) {
+            emptyList()
+        } else {
+            listOf(
+                Diagnostico(
+                    Severidad.AVISO,
+                    "$sinCategoria reglas de la hoja Reglas apuntan a categorías que no existen " +
+                        "y no se importaron."
+                )
+            )
+        }
+        return resultado.copy(
+            reglasImportadas = aplicadas,
+            diagnosticos = resultado.diagnosticos + avisos
+        )
     }
 
     /**
@@ -446,6 +547,7 @@ class ImportadorExcel(private val db: OllinDatabase) {
             aseguraCuenta(
                 nombre = declarada.nombre,
                 tipoDeclarado = declarada.tipo,
+                tipoDeCuenta = declarada.tipoDeCuenta,
                 indice = indice,
                 creadas = creadas,
                 diagnosticos = diagnosticos,
@@ -456,7 +558,7 @@ class ImportadorExcel(private val db: OllinDatabase) {
 
         filas.map { it.cuenta }.distinct().forEach { nombre ->
             delLibro.anotaCuenta(nombre)
-            aseguraCuenta(nombre, null, indice, creadas, diagnosticos, opciones)
+            aseguraCuenta(nombre, null, null, indice, creadas, diagnosticos, opciones)
         }
         return CuentasResueltas(indice, creadas)
     }
@@ -600,10 +702,16 @@ class ImportadorExcel(private val db: OllinDatabase) {
      * Crea la cuenta si no existe. [tipoDeclarado] gana sobre la inferencia por
      * el nombre: cuando el libro dice que "Terreno" es un activo, no hace falta
      * adivinarlo.
+     *
+     * [tipoDeCuenta] es el tipo propio que declara Diccionarios. Si ya existe
+     * uno con ese nombre, manda el suyo y la cuenta se comporta como el; si no,
+     * se crea con la naturaleza de la cuenta. Sin el, la cuenta va al primer
+     * tipo de su naturaleza.
      */
     private suspend fun aseguraCuenta(
         nombre: String,
         tipoDeclarado: TipoCuenta?,
+        tipoDeCuenta: String?,
         indice: MutableMap<String, Cuenta>,
         creadas: MutableList<String>,
         diagnosticos: MutableList<Diagnostico>,
@@ -621,14 +729,21 @@ class ImportadorExcel(private val db: OllinDatabase) {
             }
             return
         }
-        val tipo = tipoDeclarado ?: infiereTipoCuenta(nombre)
+        val base = tipoDeclarado ?: infiereTipoCuenta(nombre)
+        val tipoPropio = if (tipoDeCuenta.isNullOrBlank()) {
+            tiposDeCuenta.paraBase(base)
+        } else {
+            tiposDeCuenta.paraNombre(tipoDeCuenta, base)
+        }
+        val tipo = tipoPropio.base
         val id = cuentaDao.inserta(
             Cuenta(
                 nombre = nombre,
                 tipo = tipo,
                 medioPorDefecto = Semilla.medioSugerido(tipo),
                 soloElectronico = infiereSoloElectronico(nombre, tipo),
-                orden = indice.size
+                orden = indice.size,
+                tipoDeCuentaId = tipoPropio.id
             )
         )
         indice[clave] = Cuenta(id = id, nombre = nombre, tipo = tipo)
@@ -723,6 +838,7 @@ class ImportadorExcel(private val db: OllinDatabase) {
             aseguraCuenta(
                 nombre = declarada.nombre,
                 tipoDeclarado = declarada.tipo,
+                tipoDeCuenta = declarada.tipoDeCuenta,
                 indice = indiceCuentas,
                 creadas = cuentasCreadas,
                 diagnosticos = diagnosticos,

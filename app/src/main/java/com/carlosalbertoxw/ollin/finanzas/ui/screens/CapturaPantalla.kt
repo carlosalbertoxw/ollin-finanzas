@@ -348,11 +348,18 @@ fun CapturaPantalla(
                     opciones = aplicables.map { it.id to it.nombre },
                     alElegir = { vm.categoriaId = it }
                 )
+                if (vm.categoriaId != null && vm.categoriaId == vm.categoriaPorRegla) {
+                    Text(
+                        "La eligió una regla por la descripción. Cámbiala si no es esa.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = LocalColoresOllin.current.textoTenue
+                    )
+                }
             }
 
             OutlinedTextField(
                 value = vm.descripcion,
-                onValueChange = { vm.descripcion = it },
+                onValueChange = { vm.alCambiarDescripcion(it) },
                 label = { Text("Descripción") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()

@@ -11,7 +11,8 @@ data class SaldoCuenta(
     val limiteCentavos: Long?,
     val incluirEnPatrimonio: Boolean,
     val saldoCentavos: Long,
-    val movimientos: Int
+    val movimientos: Int,
+    val tipoDeCuentaId: Long? = null
 )
 
 /** Un mes de flujo, ya separando consumo real de compra de patrimonio. */

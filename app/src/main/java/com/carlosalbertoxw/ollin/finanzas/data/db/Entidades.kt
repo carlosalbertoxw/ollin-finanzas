@@ -20,11 +20,24 @@ import java.time.LocalDate
 
 @Entity(
     tableName = "cuenta",
-    indices = [Index(value = ["nombre"], unique = true)]
+    indices = [Index(value = ["nombre"], unique = true), Index("tipoDeCuentaId")],
+    foreignKeys = [
+        ForeignKey(
+            entity = TipoDeCuenta::class,
+            parentColumns = ["id"],
+            childColumns = ["tipoDeCuentaId"],
+            onDelete = ForeignKey.SET_NULL
+        )
+    ]
 )
 data class Cuenta(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val nombre: String,
+    /**
+     * Como se comporta: es la [TipoDeCuenta.base] de su tipo, copiada aqui.
+     * Todo calculo lee esta columna, asi que el repositorio la mantiene igual a
+     * la de su tipo al guardar la cuenta y al cambiarle la base al tipo.
+     */
     val tipo: TipoCuenta,
     /** Medio sugerido al capturar en esta cuenta. Evita el error de marcar la cartera como electronica. */
     val medioPorDefecto: Medio =
@@ -41,7 +54,38 @@ data class Cuenta(
     val archivada: Boolean = false,
     val orden: Int = 0,
     val colorHex: String? = null,
-    val notas: String? = null
+    val notas: String? = null,
+    /**
+     * El tipo propio en que se agrupa. Nulo solo un momento: en una base que
+     * viene de la version 1, o en una cuenta recien importada, hasta que
+     * [TiposDeCuenta.asignaFaltantes] le da el primero de su base.
+     */
+    val tipoDeCuentaId: Long? = null
+)
+
+/**
+ * Un tipo de cuenta tuyo: "Tarjetas", "Afore", "Cuentas de la empresa".
+ *
+ * Agrupa las cuentas en pantalla y en el Balance con el nombre que le pongas,
+ * pero no inventa reglas nuevas: cada uno se comporta como uno de los seis de
+ * fabrica ([base]), y de ese sale si su saldo es liquidez o deuda, si se
+ * captura en efectivo o si recibe compras de patrimonio. Asi un tipo nuevo no
+ * puede dejar un calculo sin saber que hacer con el.
+ *
+ * Los seis de fabrica son renglones de esta tabla como cualquier otro: se
+ * pueden renombrar o borrar. La app los vuelve a crear solo si alguna cuenta
+ * necesita uno de esa base y ya no queda ninguno.
+ */
+@Entity(
+    tableName = "tipo_cuenta",
+    indices = [Index(value = ["nombre"], unique = true)]
+)
+data class TipoDeCuenta(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val nombre: String,
+    /** Con cual de los seis de fabrica se comporta. */
+    val base: TipoCuenta,
+    val orden: Int = 0
 )
 
 @Entity(

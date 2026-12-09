@@ -2,11 +2,11 @@ package com.carlosalbertoxw.ollin.finanzas.data.excel
 
 import com.carlosalbertoxw.ollin.finanzas.data.db.Categoria
 import com.carlosalbertoxw.ollin.finanzas.data.db.Movimiento
+import com.carlosalbertoxw.ollin.finanzas.domain.model.ClaveRegla
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Contraparte
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Dinero
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCategoria
-import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCuenta
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoMovimiento
 import java.io.OutputStream
 import java.time.YearMonth
@@ -48,6 +48,9 @@ class ExportadorExcel(
             if (HojaExportable.COMPROMISOS in hojasElegidas) add(hojaCompromisos())
             add(hojaRegistros())
             if (HojaExportable.DICCIONARIOS in hojasElegidas) add(hojaDiccionarios())
+            if (HojaExportable.TIPOS_DE_CUENTA in hojasElegidas) add(hojaTiposDeCuenta())
+            if (HojaExportable.REGLAS in hojasElegidas) add(hojaReglas())
+            if (HojaExportable.CONFIGURACION in hojasElegidas) add(hojaConfiguracion())
         }
         XlsxEscritor(hojas).escribeEn(salida)
     }
@@ -172,7 +175,10 @@ class ExportadorExcel(
             Celda.Texto("Grupo", Estilo.ENCABEZADO),
             Celda.Texto("Medio", Estilo.ENCABEZADO),
             Celda.Texto("Contraparte", Estilo.ENCABEZADO),
-            Celda.Texto("Tipo", Estilo.ENCABEZADO)
+            Celda.Texto("Tipo", Estilo.ENCABEZADO),
+            // Al final y no junto a Naturaleza: las validaciones de Registros
+            // apuntan a las columnas A, C y G, y meterla en medio las correria.
+            Celda.Texto("Tipo de cuenta", Estilo.ENCABEZADO)
         )
 
         val cuentas = datos.cuentas
@@ -197,14 +203,95 @@ class ExportadorExcel(
                 Celda.Texto(
                     contrapartes.getOrNull(i)?.let { "${it.codigo} - ${it.etiqueta}" }.orEmpty()
                 ),
-                Celda.Texto(tipos.getOrNull(i)?.etiqueta.orEmpty())
+                Celda.Texto(tipos.getOrNull(i)?.etiqueta.orEmpty()),
+                Celda.Texto(cuentas.getOrNull(i)?.let(datos::nombreTipo).orEmpty())
             )
         }
 
         return Hoja(
             nombre = "Diccionarios",
             filas = filas,
-            anchos = (1..7).map { AnchoColumna(it, 24.0) },
+            anchos = (1..8).map { AnchoColumna(it, 24.0) },
+            congelarTrasFila = 1
+        )
+    }
+
+    // ------------------------------------------------------ Tipos de cuenta
+
+    /**
+     * Todos los tipos, tambien los que aun no tienen cuentas: Diccionarios solo
+     * nombra el tipo de cada cuenta, y uno vacio no saldria por ahi.
+     */
+    private fun hojaTiposDeCuenta(): Hoja {
+        val filas = mutableListOf<List<Celda>>()
+        filas += listOf("Tipo", "Se comporta como", "Orden")
+            .map { Celda.Texto(it, Estilo.ENCABEZADO) }
+        datos.tiposDeCuenta.sortedBy { it.orden }.forEach { tipo ->
+            filas += listOf(
+                Celda.Texto(tipo.nombre),
+                Celda.Texto(tipo.base.etiqueta),
+                Celda.Numero(tipo.orden.toDouble(), Estilo.ENTERO)
+            )
+        }
+        return Hoja(
+            nombre = "Tipos de cuenta",
+            filas = filas,
+            anchos = listOf(AnchoColumna(1, 26.0), AnchoColumna(2, 24.0), AnchoColumna(3, 9.0)),
+            congelarTrasFila = 1
+        )
+    }
+
+    // --------------------------------------------------------------- Reglas
+
+    /**
+     * La categoria va con su grupo: dos rubros pueden tener una hija con el
+     * mismo nombre, y solo los dos juntos dicen cual es.
+     */
+    private fun hojaReglas(): Hoja {
+        val filas = mutableListOf<List<Celda>>()
+        filas += listOf("Descripcion", "Aplica a", "Categoria", "Grupo", "De fabrica")
+            .map { Celda.Texto(it, Estilo.ENCABEZADO) }
+        datos.reglas
+            .mapNotNull { regla ->
+                datos.categoriaPorId[regla.categoriaId]?.let { regla to it }
+            }
+            .sortedBy { (regla, _) -> regla.clave }
+            .forEach { (regla, categoria) ->
+                val clave = ClaveRegla.lee(regla.clave)
+                filas += listOf(
+                    Celda.Texto(clave.descripcion),
+                    Celda.Texto(clave.alcance.etiqueta),
+                    Celda.Texto(categoria.nombre),
+                    Celda.Texto(datos.nombreCategoria(categoria.padreId)),
+                    Celda.Texto(if (regla.generadoPorSistema) "Sí" else "No")
+                )
+            }
+        return Hoja(
+            nombre = "Reglas",
+            filas = filas,
+            anchos = listOf(
+                AnchoColumna(1, 30.0),
+                AnchoColumna(2, 12.0),
+                AnchoColumna(3, 24.0),
+                AnchoColumna(4, 22.0),
+                AnchoColumna(5, 12.0)
+            ),
+            congelarTrasFila = 1
+        )
+    }
+
+    // -------------------------------------------------------- Configuracion
+
+    private fun hojaConfiguracion(): Hoja {
+        val filas = mutableListOf<List<Celda>>()
+        filas += listOf("Ajuste", "Valor").map { Celda.Texto(it, Estilo.ENCABEZADO) }
+        datos.configuracion.forEach { (ajuste, valor) ->
+            filas += listOf(Celda.Texto(ajuste), Celda.Texto(valor))
+        }
+        return Hoja(
+            nombre = "Configuracion",
+            filas = filas,
+            anchos = listOf(AnchoColumna(1, 36.0), AnchoColumna(2, 40.0)),
             congelarTrasFila = 1
         )
     }
@@ -223,12 +310,12 @@ class ExportadorExcel(
         var totalDeuda = 0L
         var totalNoLiquido = 0L
 
-        TipoCuenta.entries.forEach { tipo ->
-            val delTipo = datos.cuentas.filter { it.tipo == tipo }
-            if (delTipo.isEmpty()) return@forEach
-
+        // Por tipo propio, con el nombre que les pusiste. Los totales de abajo
+        // siguen saliendo de la naturaleza de cada cuenta, que es la que dice
+        // si su saldo es liquidez o deuda.
+        datos.cuentasPorTipo().forEach { (nombreTipo, delTipo) ->
             filas += listOf(
-                Celda.Texto(tipo.etiqueta, Estilo.SUBTITULO),
+                Celda.Texto(nombreTipo, Estilo.SUBTITULO),
                 Celda.Texto("Saldo", Estilo.SUBTITULO),
                 Celda.Texto("Movs.", Estilo.SUBTITULO)
             )
@@ -237,8 +324,8 @@ class ExportadorExcel(
             delTipo.forEach { cuenta ->
                 val saldo = saldoDe(cuenta.nombre)
                 when {
-                    tipo.esDeuda -> totalDeuda += saldo
-                    tipo.esLiquida -> totalLiquido += saldo
+                    cuenta.tipo.esDeuda -> totalDeuda += saldo
+                    cuenta.tipo.esLiquida -> totalLiquido += saldo
                     else -> totalNoLiquido += saldo
                 }
                 filas += listOf(
@@ -262,7 +349,7 @@ class ExportadorExcel(
 
             val ultimaFilaGrupo = filas.size
             filas += listOf(
-                Celda.Texto("Subtotal ${tipo.etiqueta}", Estilo.NEGRITA),
+                Celda.Texto("Subtotal $nombreTipo", Estilo.NEGRITA),
                 Celda.Formula(
                     "SUM(B$primeraFilaGrupo:B$ultimaFilaGrupo)",
                     cache = centavosADouble(delTipo.sumOf { saldoDe(it.nombre) }),

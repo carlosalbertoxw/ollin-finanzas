@@ -5,18 +5,26 @@ import com.carlosalbertoxw.ollin.finanzas.domain.model.normalizaClave
 /**
  * Deja el catalogo listo la primera vez que corre la app. Es idempotente:
  * si una cuenta o categoria ya existe, no la duplica ni la pisa.
+ *
+ * Los tipos de cuenta van aparte y en cada arranque, no solo en el primero:
+ * una base que viene de la version 1 ya tiene catalogo, pero todavia no tiene
+ * tipos, y sus cuentas esperan uno.
  */
 class Sembrador(
     private val cuentaDao: CuentaDao,
     private val categoriaDao: CategoriaDao,
-    private val mapeoDao: MapeoDescripcionDao
+    private val mapeoDao: MapeoDescripcionDao,
+    private val tipos: TiposDeCuenta
 ) {
 
     suspend fun sembrarSiHaceFalta() {
-        if (categoriaDao.cuenta() > 0) return
-        sembrarCuentas()
-        val porNombre = sembrarCategorias()
-        sembrarMapeo(porNombre)
+        tipos.siembraSiHaceFalta()
+        if (categoriaDao.cuenta() == 0) {
+            sembrarCuentas()
+            val porNombre = sembrarCategorias()
+            sembrarMapeo(porNombre)
+        }
+        tipos.asignaFaltantes()
     }
 
     private suspend fun sembrarCuentas() {
@@ -30,7 +38,8 @@ class Sembrador(
                     medioPorDefecto = Semilla.medioSugerido(plantilla.tipo),
                     orden = plantilla.orden,
                     colorHex = plantilla.colorHex,
-                    incluirEnPatrimonio = true
+                    incluirEnPatrimonio = true,
+                    tipoDeCuentaId = tipos.paraBase(plantilla.tipo).id
                 )
             )
         }

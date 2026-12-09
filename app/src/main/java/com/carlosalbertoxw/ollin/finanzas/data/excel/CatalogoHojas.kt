@@ -92,6 +92,25 @@ enum class HojaExportable(
     DICCIONARIOS(
         "Diccionarios",
         "Catálogos de cuentas, categorías y tipos. Alimenta las listas desplegables de Registros."
+    ),
+
+    // Las tres de configuracion van siempre, como Registros: son pocas
+    // lineas, y un respaldo sin ellas devolveria los datos pero no la forma
+    // en que los tenias acomodados.
+    TIPOS_DE_CUENTA(
+        "Tipos de cuenta",
+        "Tus tipos de cuenta y con cuál de los de fábrica se comporta cada uno.",
+        obligatoria = true
+    ),
+    REGLAS(
+        "Reglas",
+        "Las reglas de categoría: qué descripción cae en qué categoría.",
+        obligatoria = true
+    ),
+    CONFIGURACION(
+        "Configuracion",
+        "Tus ajustes: tema, avisos, respaldo y exportación. Nunca el candado ni el PIN.",
+        obligatoria = true
     );
 
     companion object {
