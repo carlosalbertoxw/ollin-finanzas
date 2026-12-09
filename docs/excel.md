@@ -12,15 +12,18 @@ Se eligen desde la pantalla de Archivo ([`HojaExportable`](../app/src/main/java/
 
 | Hoja | Contenido |
 |---|---|
-| **Balance** | Saldo vivo de cada cuenta agrupado por naturaleza, patrimonio neto, gasto mensual promedio y meses de fondo de emergencia |
+| **Balance** | Saldo vivo de cada cuenta agrupado por su tipo de cuenta, patrimonio neto, gasto mensual promedio y meses de fondo de emergencia. Los totales de liquidez y deuda salen de la naturaleza de cada cuenta |
 | **Ingresos - Egresos** | Categorías contra meses. La compra de patrimonio va en su propio bloque, aparte del gasto |
 | **Presupuesto** | Meta contra realidad por categoría, con desviación y avance |
 | **Transferencias** | Entradas y salidas internas por cuenta, con el neto que debe cuadrar en cero |
 | **Compromisos** | Mensualidades, suscripciones y gastos anuales por venir, con cuenta, categoría y saldo pendiente |
 | **Registros** | Todos los movimientos, uno por renglón. Obligatoria: es la fuente de las demás |
-| **Diccionarios** | Cuentas, categorías, medios, contrapartes y tipos; alimentan los desplegables de Registros |
+| **Diccionarios** | Cuentas con su naturaleza y su tipo de cuenta, categorías, medios, contrapartes y tipos de movimiento; alimentan los desplegables de Registros. El tipo de cuenta va en la última columna para no correr las que usan las validaciones |
+| **Tipos de cuenta** | Todos tus tipos —también los que aún no tienen cuentas— con cuál de los de fábrica se comporta cada uno. Obligatoria |
+| **Reglas** | Las reglas de categoría: descripción, a qué sentido aplica, categoría con su grupo y si es de fábrica. Obligatoria |
+| **Configuracion** | Tus ajustes: tema, aviso de compromisos, respaldo y exportación. Nunca el candado. Obligatoria |
 
-Las pestañas salen en orden de lectura natural: primero el análisis, luego el detalle y los catálogos al final. El preajuste "solo datos" (`HojaExportable.MINIMA`) deja Registros y Diccionarios: los movimientos y el catálogo del que cuelgan. Para un respaldo que también devuelva metas y compromisos hay que exportar el libro completo.
+Las pestañas salen en orden de lectura natural: primero el análisis, luego el detalle y los catálogos y la configuración al final. Las tres de configuración van siempre, como Registros: son pocas líneas, y un respaldo sin ellas devolvería los datos pero no la forma en que los tenías acomodados. El preajuste "solo datos" (`HojaExportable.MINIMA`) deja Registros y Diccionarios —los movimientos y el catálogo del que cuelgan— más esas tres. Para un respaldo que también devuelva metas y compromisos hay que exportar el libro completo.
 
 ### Esquemas de columna
 
@@ -80,13 +83,20 @@ Además entran, **si el libro las trae**, las otras tres pestañas que la app sa
 
 | Hoja | Qué vuelve |
 |---|---|
-| **Diccionarios** | Cuentas con su naturaleza y categorías con su grupo. Entran incluso las cuentas sin un solo movimiento |
+| **Diccionarios** | Cuentas con su naturaleza y su tipo de cuenta, y categorías con su grupo. Entran incluso las cuentas sin un solo movimiento |
 | **Presupuesto** | Las metas por categoría y mes |
 | **Compromisos** | Mensualidades, suscripciones y gastos anuales por venir |
+| **Tipos de cuenta** | Se leen antes que todo, porque las cuentas se agrupan en ellos al crearse. El que ya existe con ese nombre toma la naturaleza y el orden del libro —y se la pasa a sus cuentas—; el que falta se crea |
+| **Reglas** | Se leen después de las categorías. La regla que ya existe con esa descripción y ese sentido cambia a la categoría del libro; la que falta se crea. La categoría se busca por nombre y grupo; una regla cuya categoría no existe no se importa, y se avisa cuántas |
+| **Configuracion** | Ver [la hoja Configuracion](#la-hoja-configuracion) |
 
 Se leen en ese orden y antes que los movimientos, porque el catálogo manda: una cuenta creada desde Diccionarios nace con la naturaleza **declarada** en la hoja, mientras que una creada desde el nombre de un movimiento solo la adivina.
 
 Un libro de puros catálogos —sin hoja de movimientos— también sirve: entra lo que traiga y **los movimientos actuales no se tocan**, ni siquiera con "reemplazar todo" encendido. Vaciarlos ahí borraría todo a cambio de nada. Lo mismo al revés: un libro sin pestaña Presupuesto no borra las metas que ya tienes, porque no podría restituirlas.
+
+Nada de lo que trae el libro borra tipos de cuenta ni reglas que ya tengas, ni con «Reemplazar todo»: un tipo sin cuentas o una regla que el libro no menciona no estorban, y borrarlos sería tirar algo que alguien eligió.
+
+El **tipo de cuenta** se resuelve por nombre: si ya tienes uno que se llama así, la cuenta entra en él y se comporta como él, aunque la hoja le pusiera otra naturaleza; si no, se crea con la naturaleza de la cuenta. Una cuenta sin tipo declarado va al primero de su naturaleza. Hasta que hubo tipos propios, "Tipo de cuenta" era otra forma de decir naturaleza, y así sigue llegando en libros hechos a mano: si la hoja no trae columna Naturaleza y lo que dice ahí es una naturaleza, se lee como tal.
 
 Lo que no vuelve, y hay que arreglar a mano:
 
@@ -96,6 +106,12 @@ Lo que no vuelve, y hay que arreglar a mano:
 La hoja Compromisos lleva columna `Categoria` —`Compromiso, Cuenta, Categoria, Monto, Periodicidad, Proximo pago, Pagos restantes, Saldo pendiente`— justamente para que el rubro del pago sobreviva al viaje. Se resuelve contra el catálogo, igual que la cuenta: si nombra una categoría que no existe, el compromiso entra sin ella y se avisa, en vez de inventarla.
 
 También se aceptan estas tres hojas capturadas a mano: el encabezado se busca por sinónimos en cualquier renglón, no solo en el primero. Presupuesto admite tanto el formato de la app —un bloque por mes, con el periodo como subtítulo— como una tabla con columnas propias de `Anio` y `Mes`. Una meta cuya categoría no existe **se avisa en vez de inventar la categoría**: crearla sería adivinar su naturaleza sin un solo movimiento que la respalde.
+
+### La hoja Configuracion
+
+Lleva tus ajustes como renglones `Ajuste | Valor`, escritos como se leen en pantalla —«Oscuro», «Sí», «09:00»— para que se entiendan sin manual. Al importar se aplican **después** de que la base quedó bien y fuera de su transacción: si la importación se cae a medio camino, tus ajustes no cambian. Un renglón que no se reconoce, o cuyo valor no se entiende, se salta y lo demás se aplica igual; el resultado dice cuántos se aplicaron.
+
+**Nunca viaja el candado**: ni el modo de bloqueo, ni la huella del PIN, ni su sal, ni los intentos fallidos. El libro sale sin cifrar, y un candado que se restaurara desde una hoja de cálculo se podría quitar editándola; se pone a mano en cada teléfono. Tampoco viaja lo que es estado y no elección: cuándo se respaldó, qué versión se avisó, el último archivo abierto.
 
 ### Reconocimiento de columnas
 
@@ -123,7 +139,7 @@ Una hoja de cálculo se degrada sola, así que el importador arregla lo que pued
 1. **Alinea el tipo con el signo** del importe cuando se contradicen, y lo reporta renglón por renglón. El importe nunca se toca.
 2. **Empareja transferencias**: busca pares de salida y entrada con misma fecha e importe absoluto. Primero exige que la descripción coincida y luego afloja esa condición. Cada par recibe un uuid de grupo; lo que queda suelto se reporta como huérfano.
 3. **Crea las cuentas que falten**, infiriendo su tipo del nombre: "MSI" → crédito MSI; "préstamo a…" o "por cobrar" → activo (es dinero tuyo que va a volver, no una deuda); "tarjeta", "crédito", "hipoteca" → crédito; "cartera", "efectivo", "caja" → efectivo; "terreno", "cripto", "inmueble" → activo; lo demás, cuenta de banco. Solo lo que parece tarjeta queda atado al medio electrónico.
-4. **Clasifica** en tres pasos: la columna Categoría manda si viene; si no, el mapeo por descripción (primero la variante específica por tipo, `intereses|SALIDA`); si no, coincidencia directa con una categoría existente. Lo que no se resuelve queda sin categoría y se reporta.
+4. **Clasifica** en tres pasos: la columna Categoría manda si viene; si no, las reglas de categoría (primero la variante específica por tipo, `intereses|SALIDA`); si no, coincidencia directa con una categoría existente. Lo que no se resuelve queda sin categoría y se reporta.
 5. **Recalcula la contraparte** a partir del tipo en vez de confiar en la columna.
 
 Sin columna Tipo, el tipo se infiere de la descripción y del signo: "balance inicial" o "saldo inicial" → saldo inicial; "revaluación", "depreciación", "plusvalía" → ajuste de valor; "transferencia", "traspaso", "pago tarjeta" → transferencia; lo demás, entrada o salida según el signo.

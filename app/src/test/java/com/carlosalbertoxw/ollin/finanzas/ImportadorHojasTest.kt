@@ -232,6 +232,54 @@ class ImportadorHojasTest : BaseEnMemoria() {
     }
 
     @Test
+    fun `el tipo de cuenta propio vuelve con su nombre y su naturaleza`() = runTest {
+        val diccionarios = hoja(
+            "Diccionarios",
+            texto("Cuentas", "Naturaleza", "Categorias", "Grupo", "Tipo de cuenta"),
+            texto("Nu", "Créditos - MSI", null, null, "Tarjetas"),
+            texto("Oro", "Créditos - préstamos", null, null, "Tarjetas"),
+            texto("Nomina", "Cuenta de banco", null, null, null)
+        )
+
+        importador().importa(
+            libro(diccionarios, hojaRegistros(registro(cantidad = -500.0, cuenta = "Nomina")))
+        )
+
+        val tipos = db.tipoDeCuentaDao().todos().associateBy { it.id }
+        val cuentas = cuentaDao.todas().associateBy { it.nombre }
+        val nu = cuentas.getValue("Nu")
+        assertEquals("Tarjetas", tipos.getValue(nu.tipoDeCuentaId!!).nombre)
+        assertEquals(TipoCuenta.CREDITO_MSI, nu.tipo)
+        // El tipo ya existia cuando llego "Oro": manda el suyo, no la naturaleza
+        // que la hoja le ponia a esa cuenta.
+        val oro = cuentas.getValue("Oro")
+        assertEquals(nu.tipoDeCuentaId, oro.tipoDeCuentaId)
+        assertEquals(TipoCuenta.CREDITO_MSI, oro.tipo)
+        // Sin tipo declarado, al primero de su naturaleza.
+        val nomina = cuentas.getValue("Nomina")
+        assertEquals(TipoCuenta.DEBITO, tipos.getValue(nomina.tipoDeCuentaId!!).base)
+    }
+
+    @Test
+    fun `un libro viejo con Tipo de cuenta lo lee como naturaleza`() = runTest {
+        // Antes de los tipos propios, "Tipo de cuenta" era otra forma de decir
+        // naturaleza. Sin columna Naturaleza, se sigue leyendo asi.
+        val diccionarios = hoja(
+            "Diccionarios",
+            texto("Cuentas", "Tipo de cuenta"),
+            texto("Guardadito", "Efectivo")
+        )
+
+        importador().importa(libro(diccionarios))
+
+        val guardadito = cuentaDao.todas().single { it.nombre == "Guardadito" }
+        assertEquals(TipoCuenta.EFECTIVO, guardadito.tipo)
+        val tipo = db.tipoDeCuentaDao().porId(guardadito.tipoDeCuentaId!!)!!
+        assertEquals(TipoCuenta.EFECTIVO.etiqueta, tipo.nombre)
+        assertEquals(1, db.tipoDeCuentaDao().todos().size)
+    }
+
+    @Test
     fun `el tipo de la categoria se deduce de como se usa en Registros`() = runTest {
         val diccionarios = hoja(
             "Diccionarios",

@@ -61,6 +61,7 @@ import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCategoria
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCuenta
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoMovimiento
+import com.carlosalbertoxw.ollin.finanzas.domain.model.categoriaPara
 import com.carlosalbertoxw.ollin.finanzas.ui.recuerdaVm
 import com.carlosalbertoxw.ollin.finanzas.ui.theme.LocalColoresOllin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,6 +141,23 @@ class CapturaVm(
 
     val categorias: StateFlow<List<Categoria>> = repo.observaCategorias()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Las reglas de autocategorizar, de clave a categoria. Se cargan desde que
+     * abre la captura y no al suscribirse la pantalla: se consultan con cada
+     * letra de la descripcion, y la primera no puede encontrarlas vacias.
+     */
+    private val reglas: StateFlow<Map<String, Long>> = repo.observaReglas()
+        .map { lista -> lista.associate { it.clave to it.categoriaId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /**
+     * La categoria que eligieron las reglas, si la que esta puesta salio de
+     * ahi. Es como se distingue de la que elegiste tu, que ninguna regla debe
+     * cambiar.
+     */
+    var categoriaPorRegla by mutableStateOf<Long?>(null)
+        private set
 
     val saldos: StateFlow<List<SaldoCuenta>> = repo.observaSaldos()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
@@ -249,6 +267,7 @@ class CapturaVm(
         naturaleza = nueva
         // Las categorias no se cruzan entre naturalezas: la elegida deja de aplicar.
         categoriaId = null
+        categoriaPorRegla = null
         when (nueva) {
             NaturalezaCaptura.SALDO_INICIAL -> {
                 if (descripcion.isBlank()) descripcion = "Balance Inicial"
@@ -266,6 +285,32 @@ class CapturaVm(
 
             else -> Unit
         }
+        // La misma descripcion puede tener regla en el otro sentido: "intereses"
+        // es comision al salir y rendimiento al entrar.
+        sugiereCategoria()
+    }
+
+    fun alCambiarDescripcion(texto: String) {
+        descripcion = texto
+        sugiereCategoria()
+    }
+
+    /**
+     * Las reglas eligen la categoria mientras no la hayas elegido tu. Si la que
+     * esta puesta salio de una regla y la descripcion deja de coincidir, se
+     * quita: seguir mostrandola seria clasificar con una regla que ya no aplica.
+     */
+    private fun sugiereCategoria() {
+        if (categoriaId != null && categoriaId != categoriaPorRegla) return
+        val sentido = if (naturaleza == NaturalezaCaptura.INGRESO) {
+            TipoMovimiento.ENTRADA
+        } else {
+            TipoMovimiento.SALIDA
+        }
+        val sugerida = reglas.value.categoriaPara(descripcion, sentido)
+            ?.takeIf { id -> categoriasAplicables(categorias.value).any { it.id == id } }
+        categoriaId = sugerida
+        categoriaPorRegla = sugerida
     }
 
     /** Solo se ofrecen las categorias que corresponden a lo que se esta capturando. */

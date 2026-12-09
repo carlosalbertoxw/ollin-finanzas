@@ -12,6 +12,8 @@ import com.carlosalbertoxw.ollin.finanzas.data.db.MovimientoDetallado
 import com.carlosalbertoxw.ollin.finanzas.data.db.OllinDatabase
 import com.carlosalbertoxw.ollin.finanzas.data.db.Presupuesto
 import com.carlosalbertoxw.ollin.finanzas.data.db.SaldoCuenta
+import com.carlosalbertoxw.ollin.finanzas.data.db.TipoDeCuenta
+import com.carlosalbertoxw.ollin.finanzas.data.db.TiposDeCuenta
 import com.carlosalbertoxw.ollin.finanzas.data.db.UsoCategoria
 import com.carlosalbertoxw.ollin.finanzas.data.excel.DatosExportacion
 import com.carlosalbertoxw.ollin.finanzas.data.excel.EsquemaExportacion
@@ -44,12 +46,15 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
     private val presupuestos = db.presupuestoDao()
     private val compromisos = db.compromisoDao()
     private val mapeos = db.mapeoDescripcionDao()
+    private val tiposDeCuenta = db.tipoDeCuentaDao()
+    private val reglaDeTipos = TiposDeCuenta(tiposDeCuenta, cuentas)
 
     // ------------------------------------------------------------ consultas
 
     fun observaCuentas(): Flow<List<Cuenta>> = cuentas.observaActivas()
     fun observaTodasLasCuentas(): Flow<List<Cuenta>> = cuentas.observaTodas()
     fun observaSaldos(): Flow<List<SaldoCuenta>> = cuentas.observaSaldos()
+    fun observaTiposDeCuenta(): Flow<List<TipoDeCuenta>> = tiposDeCuenta.observaTodos()
     fun observaCategorias(): Flow<List<Categoria>> = categorias.observaActivas()
     fun observaTodasLasCategorias(): Flow<List<Categoria>> = categorias.observaTodas()
     fun observaUsoDeCategorias(): Flow<List<UsoCategoria>> = movimientos.observaUsoPorCategoria()
@@ -264,6 +269,29 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
     suspend fun mapeoDeDescripciones(): Map<String, Long> =
         mapeos.todos().associate { it.clave to it.categoriaId }
 
+    // --------------------------------------------------------------- reglas
+
+    /** Las reglas de autocategorizar, es decir, la tabla de mapeo tal cual. */
+    fun observaReglas(): Flow<List<MapeoDescripcion>> = mapeos.observaTodos()
+
+    /**
+     * Guarda una regla escrita o corregida a mano. Si su clave ya la usa otra
+     * regla, no escribe nada y devuelve esa otra: el indice unico la pisaria en
+     * silencio, y quien edita tiene que saber que ya existia.
+     *
+     * Toda regla que pasa por aqui queda como del usuario, aunque haya nacido
+     * con la semilla: corregirla a mano es justamente lo que la hace suya.
+     */
+    suspend fun guardaRegla(regla: MapeoDescripcion): MapeoDescripcion? = db.withTransaction {
+        val choque = mapeos.porClave(regla.clave)
+        if (choque != null && choque.id != regla.id) return@withTransaction choque
+        val propia = regla.copy(generadoPorSistema = false)
+        if (propia.id == 0L) mapeos.guarda(propia) else mapeos.actualiza(propia)
+        null
+    }
+
+    suspend fun eliminaRegla(regla: MapeoDescripcion) = mapeos.elimina(regla)
+
     /** Recuerda la categoria que elegiste para esa descripcion y la reusa despues. */
     private suspend fun aprendeCategoria(movimiento: Movimiento) {
         val categoriaId = movimiento.categoriaId ?: return
@@ -277,11 +305,58 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
         )
     }
 
-    suspend fun guardaCuenta(cuenta: Cuenta): Long = if (cuenta.id == 0L) {
-        cuentas.inserta(cuenta)
-    } else {
-        cuentas.actualiza(cuenta)
-        cuenta.id
+    /**
+     * Guarda la cuenta con la naturaleza de su tipo. La que traiga [Cuenta.tipo]
+     * solo sirve si no trae tipo propio: entonces se agrupa en el primero que
+     * se comporta asi. Es lo que mantiene a la cuenta y a su tipo diciendo lo
+     * mismo, que es de lo que dependen todos los calculos.
+     */
+    suspend fun guardaCuenta(cuenta: Cuenta): Long = db.withTransaction {
+        val tipo = cuenta.tipoDeCuentaId?.let { tiposDeCuenta.porId(it) }
+            ?: reglaDeTipos.paraBase(cuenta.tipo)
+        val coherente = cuenta.copy(tipo = tipo.base, tipoDeCuentaId = tipo.id)
+        if (coherente.id == 0L) {
+            cuentas.inserta(coherente)
+        } else {
+            cuentas.actualiza(coherente)
+            coherente.id
+        }
+    }
+
+    /**
+     * Guarda un tipo de cuenta. Si el nombre ya lo tiene otro, no escribe nada
+     * y devuelve ese otro, para poder decir cual estorba.
+     *
+     * Cambiarle la base a un tipo se la cambia a todas sus cuentas en la misma
+     * transaccion: un tipo y sus cuentas no pueden comportarse distinto. Si la
+     * base nueva es efectivo, ademas pasan a capturar en efectivo.
+     */
+    suspend fun guardaTipoDeCuenta(tipo: TipoDeCuenta): TipoDeCuenta? = db.withTransaction {
+        val clave = tipo.nombre.normalizaClave()
+        val choque = tiposDeCuenta.todos().firstOrNull {
+            it.id != tipo.id && it.nombre.normalizaClave() == clave
+        }
+        if (choque != null) return@withTransaction choque
+        if (tipo.id == 0L) {
+            tiposDeCuenta.inserta(tipo.copy(orden = tiposDeCuenta.siguienteOrden()))
+        } else {
+            val antes = tiposDeCuenta.porId(tipo.id)
+            tiposDeCuenta.actualiza(tipo)
+            if (antes != null && antes.base != tipo.base) {
+                reglaDeTipos.cambiaBase(tipo.id, tipo.base)
+            }
+        }
+        null
+    }
+
+    /**
+     * Solo se borra un tipo que ya no agrupa ninguna cuenta, archivadas
+     * incluidas. Devuelve falso si todavia tiene alguna.
+     */
+    suspend fun eliminaTipoDeCuenta(tipo: TipoDeCuenta): Boolean = db.withTransaction {
+        if (cuentas.cuantasDelTipo(tipo.id) > 0) return@withTransaction false
+        tiposDeCuenta.elimina(tipo)
+        true
     }
 
     /** Sirve para avisar del nombre repetido antes de que el indice unico rebote el guardado. */
@@ -399,19 +474,30 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
                 ?: error("No se pudo abrir el archivo seleccionado")
         }
 
-    suspend fun exporta(uri: Uri, esquema: EsquemaExportacion, hojas: Set<HojaExportable>) =
-        withContext(Dispatchers.IO) {
-            val datos = DatosExportacion(
-                cuentas = cuentas.todas().filter { !it.archivada },
-                categorias = categorias.todas(),
-                movimientos = movimientos.todos(),
-                presupuestos = presupuestos.todos(),
-                compromisos = compromisos.todos()
-            )
-            abreParaEscribir(uri).use { salida ->
-                ExportadorExcel(datos, esquema, hojas).escribeEn(salida)
-            }
+    /**
+     * [configuracion] son los renglones de la hoja Configuracion. Los arma
+     * quien tiene las preferencias, no el repositorio, que solo sabe de la base.
+     */
+    suspend fun exporta(
+        uri: Uri,
+        esquema: EsquemaExportacion,
+        hojas: Set<HojaExportable>,
+        configuracion: List<Pair<String, String>> = emptyList()
+    ) = withContext(Dispatchers.IO) {
+        val datos = DatosExportacion(
+            cuentas = cuentas.todas().filter { !it.archivada },
+            categorias = categorias.todas(),
+            movimientos = movimientos.todos(),
+            presupuestos = presupuestos.todos(),
+            compromisos = compromisos.todos(),
+            tiposDeCuenta = tiposDeCuenta.todos(),
+            reglas = mapeos.todos(),
+            configuracion = configuracion
+        )
+        abreParaEscribir(uri).use { salida ->
+            ExportadorExcel(datos, esquema, hojas).escribeEn(salida)
         }
+    }
 
     /**
      * Abre el destino elegido en el selector del sistema.
@@ -437,7 +523,9 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
             categorias = categorias.todas(),
             movimientos = movimientos.todos(),
             presupuestos = presupuestos.todos(),
-            compromisos = compromisos.todos()
+            compromisos = compromisos.todos(),
+            tiposDeCuenta = tiposDeCuenta.todos(),
+            reglas = mapeos.todos()
         )
     }
 }

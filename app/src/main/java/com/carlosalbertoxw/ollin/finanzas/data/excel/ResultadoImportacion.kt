@@ -47,6 +47,17 @@ data class ResultadoImportacion(
     /** Cuentas que al reemplazar quedaron sin uso y sin respaldo en el libro. */
     val cuentasEliminadas: List<String> = emptyList(),
     val categoriasEliminadas: Int = 0,
+    /** Tipos de cuenta que trajo la hoja Tipos de cuenta y no existian. */
+    val tiposDeCuentaCreados: List<String> = emptyList(),
+    /** Reglas de la hoja Reglas que se crearon o se actualizaron. */
+    val reglasImportadas: Int = 0,
+    /**
+     * Los renglones de la hoja Configuracion, sin aplicar. Los aplica la
+     * pantalla de Archivo despues de que la base quedo bien: las preferencias
+     * no son parte de la transaccion, y no deben cambiar si la importacion
+     * se cae a medio camino.
+     */
+    val configuracion: Map<String, String> = emptyMap(),
     val diagnosticos: List<Diagnostico> = emptyList()
 ) {
     val huboProblemas: Boolean get() = diagnosticos.any { it.severidad != Severidad.INFO }

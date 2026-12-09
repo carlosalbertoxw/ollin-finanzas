@@ -46,6 +46,7 @@ import com.carlosalbertoxw.ollin.finanzas.ui.screens.CompromisosPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.CuentasPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.MovimientosPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.PresupuestoPantalla
+import com.carlosalbertoxw.ollin.finanzas.ui.screens.ReglasPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.RevisionPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.TableroPantalla
 import com.carlosalbertoxw.ollin.finanzas.ui.screens.TransferenciaPantalla
@@ -250,7 +251,15 @@ fun OllinRaiz(contenedor: Contenedor, rutaInicial: String? = null) {
                 }
 
                 composable(Rutas.CATEGORIAS) {
-                    CategoriasPantalla(repo) { nav.popBackStack() }
+                    CategoriasPantalla(
+                        repo = repo,
+                        alAbrirReglas = { nav.navigate(Rutas.REGLAS) },
+                        alCerrar = { nav.popBackStack() }
+                    )
+                }
+
+                composable(Rutas.REGLAS) {
+                    ReglasPantalla(repo) { nav.popBackStack() }
                 }
 
                 composable(Rutas.COMPROMISOS) {
@@ -290,6 +299,7 @@ fun OllinRaiz(contenedor: Contenedor, rutaInicial: String? = null) {
                         bloqueo = contenedor.controlBloqueo,
                         alAbrirCuentas = { nav.navigate(Rutas.CUENTAS) },
                         alAbrirCategorias = { nav.navigate(Rutas.CATEGORIAS) },
+                        alAbrirReglas = { nav.navigate(Rutas.REGLAS) },
                         alAbrirCompromisos = { nav.navigate(Rutas.COMPROMISOS) },
                         alAbrirArchivo = { nav.navigate(Rutas.ARCHIVO) },
                         alAbrirTutoriales = { nav.navigate(Rutas.TUTORIALES) },

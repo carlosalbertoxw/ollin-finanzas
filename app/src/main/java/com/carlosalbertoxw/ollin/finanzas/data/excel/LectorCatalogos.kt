@@ -1,5 +1,6 @@
 package com.carlosalbertoxw.ollin.finanzas.data.excel
 
+import com.carlosalbertoxw.ollin.finanzas.domain.model.AlcanceRegla
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Dinero
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Periodicidad
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCuenta
@@ -22,8 +23,16 @@ import java.time.format.DateTimeFormatter
  */
 object LectorCatalogos {
 
-    /** Cuenta declarada en Diccionarios. [tipo] es nulo si la naturaleza no vino o no se reconocio. */
-    data class CuentaDeclarada(val nombre: String, val tipo: TipoCuenta?)
+    /**
+     * Cuenta declarada en Diccionarios. [tipo] es la naturaleza con que se
+     * comporta, nula si no vino o no se reconocio; [tipoDeCuenta], el tipo
+     * propio en que se agrupa, si la hoja lo trae.
+     */
+    data class CuentaDeclarada(
+        val nombre: String,
+        val tipo: TipoCuenta?,
+        val tipoDeCuenta: String? = null
+    )
 
     /** Categoria declarada en Diccionarios. [grupo] es el nombre de su categoria padre. */
     data class CategoriaDeclarada(val nombre: String, val grupo: String?)
@@ -134,10 +143,116 @@ object LectorCatalogos {
     private fun yearMonthSeguro(anio: Int, mes: Int): YearMonth? =
         if (mes in 1..12 && anio in 1900..2200) YearMonth.of(anio, mes) else null
 
+    // ---------------------------------------------------- Tipos de cuenta
+
+    /** Un renglon de la hoja Tipos de cuenta. [base] es nula si no se reconocio. */
+    data class TipoDeCuentaDeclarado(val nombre: String, val base: TipoCuenta?, val orden: Int?)
+
+    private val ALIAS_TIPO = listOf("tipo", "tipo de cuenta", "tipos de cuenta", "nombre")
+    private val ALIAS_BASE = listOf("se comporta como", "naturaleza", "comportamiento", "base")
+    private val ALIAS_ORDEN = listOf("orden", "posicion")
+
+    /** Nulo si el libro no trae la hoja; vacia si la trae sin renglones. */
+    fun leeTiposDeCuenta(libro: LibroLeido): List<TipoDeCuentaDeclarado>? {
+        val hoja = libro.hoja("Tipos de cuenta") ?: return null
+        val encabezado = hoja.filas.firstOrNull() ?: return null
+        val nombre = columna(encabezado, ALIAS_TIPO) ?: return null
+        val base = columna(encabezado, ALIAS_BASE)
+        val orden = columna(encabezado, ALIAS_ORDEN)
+        return hoja.filas.drop(1).mapNotNull { fila ->
+            val texto = texto(fila.getOrNull(nombre)) ?: return@mapNotNull null
+            TipoDeCuentaDeclarado(
+                nombre = texto,
+                base = base?.let { TipoCuenta.desdeEtiqueta(texto(fila.getOrNull(it))) },
+                orden = orden?.let { fila.getOrNull(it)?.numero?.toInt() }
+            )
+        }
+    }
+
+    // ------------------------------------------------------------- Reglas
+
+    /** Un renglon de la hoja Reglas. [grupo] es el rubro de la categoria. */
+    data class ReglaDeclarada(
+        val descripcion: String,
+        val alcance: AlcanceRegla,
+        val categoria: String,
+        val grupo: String?,
+        val deFabrica: Boolean?
+    )
+
+    private val ALIAS_DESCRIPCION = listOf("descripcion", "concepto")
+    private val ALIAS_ALCANCE = listOf("aplica a", "alcance", "sentido", "direccion")
+    private val ALIAS_FABRICA = listOf("de fabrica", "fabrica")
+
+    fun leeReglas(libro: LibroLeido): List<ReglaDeclarada>? {
+        val hoja = libro.hoja("Reglas") ?: return null
+        val encabezado = hoja.filas.firstOrNull() ?: return null
+        val descripcion = columna(encabezado, ALIAS_DESCRIPCION) ?: return null
+        val categoria = columna(encabezado, ALIAS_CATEGORIA) ?: return null
+        val alcance = columna(encabezado, ALIAS_ALCANCE)
+        val grupo = columna(encabezado, ALIAS_GRUPO)
+        val fabrica = columna(encabezado, ALIAS_FABRICA)
+        return hoja.filas.drop(1).mapNotNull { fila ->
+            val texto = texto(fila.getOrNull(descripcion)) ?: return@mapNotNull null
+            val nombre = texto(fila.getOrNull(categoria)) ?: return@mapNotNull null
+            ReglaDeclarada(
+                descripcion = texto,
+                alcance = alcance?.let { leeAlcance(texto(fila.getOrNull(it))) }
+                    ?: AlcanceRegla.CUALQUIERA,
+                categoria = nombre,
+                grupo = grupo?.let { texto(fila.getOrNull(it)) },
+                deFabrica = fabrica?.let { leeSiNo(texto(fila.getOrNull(it))) }
+            )
+        }
+    }
+
+    private fun leeAlcance(texto: String?): AlcanceRegla? {
+        val clave = texto?.normalizaClave()?.removePrefix("solo ") ?: return null
+        return AlcanceRegla.entries.firstOrNull {
+            it.etiqueta.normalizaClave() == clave || it.name.normalizaClave() == clave
+        }
+    }
+
+    private fun leeSiNo(texto: String?): Boolean? = when (texto?.normalizaClave()) {
+        "si", "verdadero", "true", "1" -> true
+        "no", "falso", "false", "0" -> false
+        else -> null
+    }
+
+    // ------------------------------------------------------ Configuracion
+
+    private val ALIAS_AJUSTE = listOf("ajuste", "preferencia", "nombre")
+    private val ALIAS_VALOR = listOf("valor", "value")
+
+    /**
+     * Los renglones de la hoja Configuracion, tal como vienen. Los interpreta
+     * quien sabe de preferencias (`aplicaConfiguracion`), no el lector de
+     * libros. Vacio si el libro no la trae.
+     */
+    fun leeConfiguracion(libro: LibroLeido): Map<String, String> {
+        val hoja = libro.hoja("Configuracion") ?: libro.hoja("Configuración") ?: return emptyMap()
+        val encabezado = hoja.filas.firstOrNull() ?: return emptyMap()
+        val ajuste = columna(encabezado, ALIAS_AJUSTE) ?: return emptyMap()
+        val valor = columna(encabezado, ALIAS_VALOR) ?: return emptyMap()
+        return hoja.filas.drop(1).mapNotNull { fila ->
+            val nombre = texto(fila.getOrNull(ajuste)) ?: return@mapNotNull null
+            val dato = texto(fila.getOrNull(valor)) ?: return@mapNotNull null
+            nombre to dato
+        }.toMap()
+    }
+
     // -------------------------------------------------------- Diccionarios
 
     private val ALIAS_CUENTA = listOf("cuentas", "cuenta", "nombre de cuenta")
-    private val ALIAS_NATURALEZA = listOf("naturaleza", "tipo de cuenta", "tipo cuenta")
+    private val ALIAS_NATURALEZA = listOf("naturaleza")
+
+    /**
+     * Hasta que hubo tipos propios, "tipo de cuenta" era otra forma de decir
+     * naturaleza, y asi sigue llegando en libros hechos a mano. Por eso, si el
+     * libro no trae Naturaleza y lo que dice ahi es una naturaleza, se lee como
+     * tal y no como un tipo nuevo.
+     */
+    private val ALIAS_TIPO_DE_CUENTA = listOf("tipo de cuenta", "tipo cuenta")
     private val ALIAS_CATEGORIA = listOf("categorias", "categoria", "rubro")
     private val ALIAS_GRUPO = listOf("grupo", "padre", "categoria padre", "grupo de categoria")
 
@@ -153,6 +268,7 @@ object LectorCatalogos {
 
         val cuenta = columna(encabezado, ALIAS_CUENTA)
         val naturaleza = columna(encabezado, ALIAS_NATURALEZA)
+        val tipoDeCuenta = columna(encabezado, ALIAS_TIPO_DE_CUENTA)
         val categoria = columna(encabezado, ALIAS_CATEGORIA)
         val grupo = columna(encabezado, ALIAS_GRUPO)
 
@@ -163,11 +279,15 @@ object LectorCatalogos {
             if (cuenta != null) {
                 texto(fila.getOrNull(cuenta))?.let { nombre ->
                     cuentas.getOrPut(nombre.normalizaClave()) {
+                        val textoNaturaleza = naturaleza?.let { texto(fila.getOrNull(it)) }
+                        val textoTipo = tipoDeCuenta?.let { texto(fila.getOrNull(it)) }
+                        val tipoEsNaturaleza = naturaleza == null &&
+                            TipoCuenta.desdeEtiqueta(textoTipo) != null
                         CuentaDeclarada(
                             nombre = nombre,
-                            tipo = TipoCuenta.desdeEtiqueta(
-                                naturaleza?.let { texto(fila.getOrNull(it)) }
-                            )
+                            tipo = TipoCuenta.desdeEtiqueta(textoNaturaleza)
+                                ?: TipoCuenta.desdeEtiqueta(textoTipo),
+                            tipoDeCuenta = textoTipo.takeUnless { tipoEsNaturaleza }
                         )
                     }
                 }

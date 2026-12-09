@@ -19,6 +19,10 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 ### Añadido
 
 - **Ollin Finanzas se puede compilar para Google Play.** La copia de Play no busca versiones nuevas —ahí avisa y actualiza la tienda— y ni siquiera tiene permiso de internet. La del sitio no cambia. Ver [Google Play](https://github.com/carlosalbertoxw/ollin-finanzas/blob/main/docs/publicacion.md#google-play).
+- **Tus propios tipos de cuenta.** Las cuentas se agrupan como quieras —"Tarjetas", "Afore", "Cuentas de la empresa"— y cada tipo elige con cuál de los seis de fábrica se comporta, que es lo que decide si su saldo cuenta como liquidez, deuda o patrimonio. Se crean desde Cuentas, y tocando el nombre de un tipo se renombra, se le cambia el comportamiento o se borra si ya no tiene cuentas. Los seis de siempre se pueden renombrar como cualquier otro. El `.xlsx` lleva el tipo de cada cuenta y lo devuelve al importar, y el Balance se agrupa con tus nombres. Ver [tipos de cuenta](https://github.com/carlosalbertoxw/ollin-finanzas/blob/main/docs/modelo-de-datos.md#tipo_cuenta).
+- **Reglas de categoría a la vista.** Lo que la app aprendía de tus capturas —qué descripción va en qué categoría— vivía por dentro, sin forma de verlo ni de corregir una regla aprendida mal. Ahora está en **Ajustes → Reglas de categoría** (también desde Categorías): se buscan, se corrigen, se borran y se escriben nuevas, para las dos direcciones o solo para entradas o salidas.
+- **El respaldo lleva toda tu configuración.** El `.xlsx` trae siempre tres pestañas más: **Tipos de cuenta**, **Reglas** y **Configuracion** —tema, aviso de compromisos, respaldo y exportación—, y al importarlo vuelven: lo que ya tenías con el mismo nombre se actualiza y lo que falta se agrega, sin borrar nada. El candado y el PIN nunca viajan: el libro sale sin cifrar. Ver [la hoja Configuracion](https://github.com/carlosalbertoxw/ollin-finanzas/blob/main/docs/excel.md#la-hoja-configuracion).
+- **La captura elige la categoría por ti.** Al escribir una descripción que tiene regla, la categoría se pone sola y la pantalla lo dice. Si eliges otra, ninguna regla la vuelve a cambiar.
 
 ### Cambiado
 
@@ -26,6 +30,7 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 
 ### Corregido
 
+- **Reparar movimientos sin categoría respeta la dirección.** Salud de los datos solo buscaba la regla general de una descripción; ahora, como al importar, usa primero la de ese sentido: unos "intereses" que salen van a comisiones y no a rendimientos.
 - **Las cifras ya no se cortan.** En un teléfono angosto, las tarjetas de dos en fondo —Liquidez y Deuda en el tablero, Gastado en el presupuesto, Ingresos y Consumo en la analítica— recortaban el final de cualquier importe de seis cifras: «$171,650.50» se leía «$171,650.5». Ahora la letra se encoge hasta que cabe la cifra entera, y el patrimonio neto ya no se parte en dos renglones.
 - **Las fechas se leen como fechas.** Movimientos agrupaba por «2026-10-18»; ahora dice «Hoy», «Ayer» o «Sábado 17 de octubre», y cada renglón ya no repite la fecha de su encabezado. El próximo pago de un compromiso, el aviso de saldo inicial repetido y los meses sin registros de *Salud de los datos* también dejaron el formato de intercambio, y las gráficas y la tasa de ahorro rotulan los meses por su nombre («Sep») y no por su número.
 

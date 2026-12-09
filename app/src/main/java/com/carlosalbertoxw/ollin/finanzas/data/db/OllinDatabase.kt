@@ -15,7 +15,7 @@ import net.zetetic.database.sqlcipher.SupportOpenHelperFactory
  * Room ni Android: es lo que permite vigilar la cadena de migraciones sin
  * dispositivo.
  */
-const val VERSION_BASE = 1
+const val VERSION_BASE = 2
 
 @Database(
     entities = [
@@ -24,7 +24,8 @@ const val VERSION_BASE = 1
         Movimiento::class,
         Presupuesto::class,
         Compromiso::class,
-        MapeoDescripcion::class
+        MapeoDescripcion::class,
+        TipoDeCuenta::class
     ],
     version = VERSION_BASE,
     exportSchema = true
@@ -38,6 +39,7 @@ abstract class OllinDatabase : RoomDatabase() {
     abstract fun presupuestoDao(): PresupuestoDao
     abstract fun compromisoDao(): CompromisoDao
     abstract fun mapeoDescripcionDao(): MapeoDescripcionDao
+    abstract fun tipoDeCuentaDao(): TipoDeCuentaDao
 
     companion object {
         private const val NOMBRE = "ollin.db"

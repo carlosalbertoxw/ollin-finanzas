@@ -30,6 +30,7 @@ object Rutas {
     const val ARCHIVO = "archivo"
     const val CUENTAS = "cuentas"
     const val CATEGORIAS = "categorias"
+    const val REGLAS = "reglas"
     const val COMPROMISOS = "compromisos"
     const val CALIDAD = "calidad"
     const val REVISION = "revision/{clave}"

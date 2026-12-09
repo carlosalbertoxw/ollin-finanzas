@@ -50,12 +50,14 @@ gh attestation verify ollin-finanzas-x.y.z.apk --repo carlosalbertoxw/ollin-fina
 | **Movimientos** | Entradas, salidas, transferencias y saldos de apertura. Captura con listas cerradas: sin categorías escritas a mano que después no coinciden entre sí. La lista se filtra por texto y por cuenta, y la suma del filtro se calcula en SQL sobre todo lo que cumple, no sobre lo que alcanzó a cargarse. Tocar una cuenta en el tablero entra aquí con ese filtro ya puesto. |
 | **Transferencias en una sola captura** | Mueves dinero entre dos cuentas tuyas una vez y la app genera los dos renglones ligados por un mismo grupo. Borrar uno borra el otro, así que nunca queda media transferencia. |
 | **Categorías con padre e hija** | La categoría clasifica y la descripción detalla. Son dos cosas distintas y viven en columnas distintas, para que un rubro repartido en cinco descripciones se vea como el rubro grande que es. |
+| **Reglas de categoría** | Qué descripción cae en qué categoría: "super" → Despensa. Se aprenden solas cada vez que eliges una categoría y se ven, corrigen y escriben en **Ajustes → Reglas de categoría**. Al capturar eligen la categoría mientras no hayas elegido una tú; también clasifican lo que importas y lo que reparas desde Salud de los datos. |
+| **Tipos de cuenta propios** | Agrupa tus cuentas como quieras —"Tarjetas", "Afore"— y elige con cuál de los seis de fábrica se comporta cada tipo: de ahí sale si su saldo es liquidez, deuda o patrimonio. Se crean y se renombran desde Cuentas. |
 | **Patrimonio aparte del gasto** | Categorías de tipo **Patrimonio** y cuentas de tipo **Activo**. Comprar terreno, cripto o un celular es trasladar patrimonio, no gastarlo, y los tableros lo separan del consumo real. |
 | **Contraparte derivada** | No se captura si el movimiento es entre tus cuentas o con un tercero: se deduce del tipo. Traspaso o saldo inicial → propia; entrada o salida → tercero. Un campo que se captura a mano es un campo que se deja de mantener. |
 | **Salud de los datos** | Una pantalla que revisa en continuo: tipos que contradicen al signo del importe, transferencias sin su pareja, movimientos sin categoría, medios incoherentes con la cuenta, y descripciones casi idénticas (Levenshtein ≤ 2). Varios hallazgos se reparan con un botón. |
 | **Presupuesto y analítica** | Meta contra realidad por categoría y tendencia mensual. |
 | **Compromisos** | Lo que ya está comprometido y aún no se paga: mensualidades, suscripciones, la renta, gastos anuales. Cada uno lleva su cuenta, su categoría, su periodicidad —de semanal a anual, o **único** para lo que se paga una sola vez— y la fecha del siguiente pago, y avisa antes de vencer a la hora que elijas en Ajustes. **Registrar** abre la captura ya llena para que corrijas el monto si cambió. El plan nunca avanza solo: se desliza la tarjeta a la derecha y se elige **Cumplir** o **Descartar**, y las dos se deshacen devolviendo el plan justo a donde estaba, incluso uno que cae en día 31. Mientras nadie decida, el pago sigue pendiente aunque se pase de fecha. Lo que ya no pide nada —un pago único resuelto, un plan que llegó a su última mensualidad— se va al **archivo**: el botón de la caja, en la barra superior, cambia la pantalla a la lista de lo cerrado —solo eso, sin mezclarlo con lo pendiente— y la guarda como historia sin que siga avisando. Todo esto —registrar, cumplir, descartar— se hace igual desde el tablero, sin entrar a la lista. |
-| **Importar y exportar .xlsx** | Tu respaldo es un libro de Excel que tú decides dónde guardar, en **Ajustes → Importar y exportar**. La app te lo recuerda cada semana si no lo has hecho —con una notificación y con un aviso arriba del tablero cada vez que la abres, hasta que exportes—, y otra vez cuando sale una versión nueva, que es justo cuando conviene tener una copia; el aviso abre la pantalla directo. |
+| **Importar y exportar .xlsx** | Tu respaldo es un libro de Excel que tú decides dónde guardar, en **Ajustes → Importar y exportar**. La app te lo recuerda cada semana si no lo has hecho —con una notificación y con un aviso arriba del tablero cada vez que la abres, hasta que exportes—, y otra vez cuando sale una versión nueva, que es justo cuando conviene tener una copia; el aviso abre la pantalla directo. Lleva también tus tipos de cuenta, tus reglas de categoría y tus ajustes, que vuelven al importarlo; el candado no viaja nunca. |
 
 Todos los importes viven como **centavos en un `Long`**. Nunca como decimal flotante: así
 un saldo cero es cero exacto y las conciliaciones cuadran.
@@ -141,17 +143,17 @@ Decisiones que no son las de default, y por qué:
   Si falta un paso, Room se niega a abrir, y eso se arregla con una actualización.
 - **La versión sale del `CHANGELOG.md`.** Un número escrito a mano en el build se olvida, y
   quien instala el APK acaba viendo una versión que no corresponde a las notas que leyó.
-- **`androidx.fragment` declarado a mano.** `biometric:1.1.0` arrastra `fragment:1.2.5`,
-  anterior a la API de ActivityResult: su `FragmentActivity` rechaza los request codes de
-  más de 16 bits que genera `activity:1.10.1`, y **cualquier** selector de archivos revienta
-  al abrirse. Quitar esa línea de `libs.versions.toml` vuelve a romper importar y exportar.
+- **`androidx.fragment` declarado a mano.** Nació porque `biometric:1.1.0` arrastraba
+  `fragment:1.2.5`, anterior a la API de ActivityResult, y **cualquier** selector de archivos
+  reventaba al abrirse. `biometric:1.4.0` ya pide la 1.6.2, que no tiene ese problema, pero
+  sin esa línea de `libs.versions.toml` `fragment` bajaría desde la 1.9.1 con la que se prueba.
 
 ---
 
 ## Documentación
 
 - [Arquitectura](docs/arquitectura.md) — capas, navegación, arranque y bloqueo, y por qué no hay framework de inyección.
-- [Modelo de datos](docs/modelo-de-datos.md) — las seis tablas, invariantes del repositorio, proyecciones y cómo se migra el esquema.
+- [Modelo de datos](docs/modelo-de-datos.md) — las siete tablas, invariantes del repositorio, proyecciones y cómo se migra el esquema.
 - [El libro](docs/movimientos.md) — tipos, signos, transferencias, gasto contra patrimonio, presupuesto y compromisos.
 - [Salud de los datos](docs/calidad.md) — qué revisa la auditoría, qué se repara solo y qué no.
 - [Excel](docs/excel.md) — formato del libro exportado, fórmulas, reglas de importación.

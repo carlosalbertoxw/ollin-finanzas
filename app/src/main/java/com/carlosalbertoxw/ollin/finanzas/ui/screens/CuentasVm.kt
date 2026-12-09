@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.carlosalbertoxw.ollin.finanzas.data.db.Cuenta
 import com.carlosalbertoxw.ollin.finanzas.data.db.SaldoCuenta
+import com.carlosalbertoxw.ollin.finanzas.data.db.TipoDeCuenta
 import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Dinero
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
@@ -66,6 +67,34 @@ class CuentasVm(private val repo: FinanzasRepositorio) : ViewModel() {
 
     val cuentas: StateFlow<List<Cuenta>> = repo.observaTodasLasCuentas()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val tipos: StateFlow<List<TipoDeCuenta>> = repo.observaTiposDeCuenta()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun guardaTipo(tipo: TipoDeCuenta, alLograr: () -> Unit, alFallar: (String) -> Unit) {
+        viewModelScope.launch {
+            val resultado = runCatching { repo.guardaTipoDeCuenta(tipo) }
+            val choque = resultado.getOrElse {
+                alFallar("No se pudo guardar el tipo de cuenta. Inténtalo de nuevo.")
+                return@launch
+            }
+            if (choque == null) {
+                alLograr()
+            } else {
+                alFallar("Ya existe un tipo llamado \"${choque.nombre}\". Usa otro nombre.")
+            }
+        }
+    }
+
+    fun eliminaTipo(tipo: TipoDeCuenta, alLograr: () -> Unit, alFallar: (String) -> Unit) {
+        viewModelScope.launch {
+            if (repo.eliminaTipoDeCuenta(tipo)) {
+                alLograr()
+            } else {
+                alFallar("Ese tipo todavía tiene cuentas. Muévelas a otro tipo antes de borrarlo.")
+            }
+        }
+    }
 
     fun guarda(cuenta: Cuenta, alLograr: () -> Unit, alFallar: (String) -> Unit) {
         viewModelScope.launch {

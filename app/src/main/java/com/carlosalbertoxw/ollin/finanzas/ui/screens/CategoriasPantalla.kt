@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Rule
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,7 +57,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoriasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
+fun CategoriasPantalla(repo: FinanzasRepositorio, alAbrirReglas: () -> Unit, alCerrar: () -> Unit) {
     val vm = recuerdaVm("categorias") { CategoriasVm(repo) }
     val renglones by vm.renglones.collectAsStateWithLifecycle()
     val colores = LocalColoresOllin.current
@@ -73,6 +74,9 @@ fun CategoriasPantalla(repo: FinanzasRepositorio, alCerrar: () -> Unit) {
                 }
             },
             actions = {
+                IconButton(onClick = alAbrirReglas) {
+                    Icon(Icons.Filled.Rule, contentDescription = "Reglas de categoría")
+                }
                 IconButton(onClick = {
                     editando = Categoria(
                         nombre = "",

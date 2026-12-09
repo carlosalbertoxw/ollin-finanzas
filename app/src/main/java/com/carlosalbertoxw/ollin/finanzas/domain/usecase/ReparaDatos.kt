@@ -5,7 +5,7 @@ import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCuenta
 import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoMovimiento
-import com.carlosalbertoxw.ollin.finanzas.domain.model.normalizaClave
+import com.carlosalbertoxw.ollin.finanzas.domain.model.categoriaPara
 
 /**
  * Arregla los hallazgos que tienen una correccion inequivoca.
@@ -52,9 +52,12 @@ class ReparaDatos(private val repo: FinanzasRepositorio) {
         }
 
     /**
-     * Clasifica lo que se puede clasificar solo: los movimientos cuya misma
-     * descripcion ya elegiste antes. Lo demas se queda como esta, porque
-     * adivinar una categoria es peor que no tenerla; para esos esta la lista
+     * Clasifica lo que se puede clasificar solo: los movimientos cuya
+     * descripcion tiene regla, sea porque ya la elegiste antes o porque la
+     * escribiste en Reglas. Primero la regla de ese sentido y luego la que vale
+     * para los dos, igual que al capturar y al importar. Lo demas se queda
+     * como esta, porque adivinar una categoria es peor que no tenerla; para
+     * esos esta la lista
      * de revision uno por uno.
      *
      * El mapeo se carga entero antes del recorrido. Consultarlo por movimiento
@@ -68,7 +71,8 @@ class ReparaDatos(private val repo: FinanzasRepositorio) {
         return repo.listaMovimientos().mapNotNull { m ->
             if (m.categoriaId != null) return@mapNotNull null
             if (m.tipo.esTransferencia || m.tipo.esInterno) return@mapNotNull null
-            val aprendida = aprendidas[m.descripcion.normalizaClave()] ?: return@mapNotNull null
+            val aprendida = aprendidas.categoriaPara(m.descripcion, m.tipo)
+                ?: return@mapNotNull null
             if (aprendida !in categoriasValidas) return@mapNotNull null
             m.copy(categoriaId = aprendida)
         }

@@ -46,14 +46,56 @@ enum class TipoMovimiento(val etiqueta: String) {
 /**
  * Naturaleza de la cuenta. Determina como entra al balance y si su saldo
  * cuenta como liquidez, deuda o patrimonio no liquido.
+ *
+ * Son seis y solo seis, porque de cada una depende un calculo. Los tipos que
+ * crea el usuario ([com.carlosalbertoxw.ollin.finanzas.data.db.TipoDeCuenta])
+ * eligen una de estas como base y se comportan igual que ella.
  */
-enum class TipoCuenta(val etiqueta: String, val esDeuda: Boolean, val esLiquida: Boolean) {
-    EFECTIVO("Efectivo", esDeuda = false, esLiquida = true),
-    DEBITO("Cuenta de banco", esDeuda = false, esLiquida = true),
-    INVERSION("Inversión", esDeuda = false, esLiquida = true),
-    CREDITO("Créditos - préstamos", esDeuda = true, esLiquida = false),
-    CREDITO_MSI("Créditos - MSI", esDeuda = true, esLiquida = false),
-    ACTIVO("Activo / patrimonio", esDeuda = false, esLiquida = false);
+enum class TipoCuenta(
+    val etiqueta: String,
+    val esDeuda: Boolean,
+    val esLiquida: Boolean,
+    /** Lo que hace distinta a esta naturaleza, dicho para quien elige una. */
+    val comportamiento: String
+) {
+    EFECTIVO(
+        "Efectivo",
+        esDeuda = false,
+        esLiquida = true,
+        comportamiento = "Suma a tu liquidez y lo que se mueve en ella se captura en efectivo."
+    ),
+    DEBITO(
+        "Cuenta de banco",
+        esDeuda = false,
+        esLiquida = true,
+        comportamiento = "Suma a tu liquidez: nómina, ahorro, débito."
+    ),
+    INVERSION(
+        "Inversión",
+        esDeuda = false,
+        esLiquida = true,
+        comportamiento = "Suma a tu liquidez y admite ajustes de valor cuando sube o baja."
+    ),
+    CREDITO(
+        "Créditos - préstamos",
+        esDeuda = true,
+        esLiquida = false,
+        comportamiento = "Su saldo es deuda: tarjetas y préstamos. Puede llevar límite de crédito."
+    ),
+    CREDITO_MSI(
+        "Créditos - MSI",
+        esDeuda = true,
+        esLiquida = false,
+        comportamiento = "Deuda que se paga en mensualidades. Puede llevar límite de crédito."
+    ),
+    ACTIVO(
+        "Activo / patrimonio",
+        esDeuda = false,
+        esLiquida = false,
+        comportamiento =
+        "Patrimonio que no es líquido —terreno, auto, cripto— y recibe las compras " +
+            "de patrimonio. Admite ajustes de valor."
+    );
 
     companion object {
         fun desdeEtiqueta(valor: String?): TipoCuenta? {

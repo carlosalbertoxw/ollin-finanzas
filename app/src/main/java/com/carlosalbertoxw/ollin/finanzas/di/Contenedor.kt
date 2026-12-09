@@ -6,6 +6,7 @@ import com.carlosalbertoxw.ollin.finanzas.data.actualizaciones.ComprobadorActual
 import com.carlosalbertoxw.ollin.finanzas.data.actualizaciones.Version
 import com.carlosalbertoxw.ollin.finanzas.data.db.OllinDatabase
 import com.carlosalbertoxw.ollin.finanzas.data.db.Sembrador
+import com.carlosalbertoxw.ollin.finanzas.data.db.TiposDeCuenta
 import com.carlosalbertoxw.ollin.finanzas.data.notify.AvisoDeRespaldo
 import com.carlosalbertoxw.ollin.finanzas.data.prefs.AjustesRepositorio
 import com.carlosalbertoxw.ollin.finanzas.data.repo.FinanzasRepositorio
@@ -69,7 +70,8 @@ class Contenedor(contexto: Context) {
         Sembrador(
             baseDeDatos.cuentaDao(),
             baseDeDatos.categoriaDao(),
-            baseDeDatos.mapeoDescripcionDao()
+            baseDeDatos.mapeoDescripcionDao(),
+            TiposDeCuenta(baseDeDatos.tipoDeCuentaDao(), baseDeDatos.cuentaDao())
         )
     }
 }

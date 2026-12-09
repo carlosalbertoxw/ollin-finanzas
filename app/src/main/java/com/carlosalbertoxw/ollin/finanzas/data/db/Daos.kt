@@ -7,6 +7,8 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
+import com.carlosalbertoxw.ollin.finanzas.domain.model.Medio
+import com.carlosalbertoxw.ollin.finanzas.domain.model.TipoCuenta
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -44,11 +46,34 @@ interface CuentaDao {
     @Query("DELETE FROM cuenta WHERE id IN (:ids)")
     suspend fun eliminaPorIds(ids: List<Long>)
 
+    @Query("SELECT * FROM cuenta WHERE tipoDeCuentaId IS NULL ORDER BY orden, nombre")
+    suspend fun sinTipoDeCuenta(): List<Cuenta>
+
+    @Query("SELECT COUNT(*) FROM cuenta WHERE tipoDeCuentaId = :tipoDeCuentaId")
+    suspend fun cuantasDelTipo(tipoDeCuentaId: Long): Int
+
+    /** Le pasa a las cuentas de un tipo la base nueva de ese tipo. Ver [Cuenta.tipo]. */
+    @Query("UPDATE cuenta SET tipo = :base WHERE tipoDeCuentaId = :tipoDeCuentaId")
+    suspend fun cambiaBaseDelTipo(tipoDeCuentaId: Long, base: TipoCuenta)
+
+    /**
+     * El efectivo no admite discusion: una cuenta que pasa a comportarse como
+     * efectivo captura en efectivo y deja de ser solo electronica.
+     */
+    @Query(
+        """
+        UPDATE cuenta SET medioPorDefecto = :medio, soloElectronico = 0
+        WHERE tipoDeCuentaId = :tipoDeCuentaId
+        """
+    )
+    suspend fun fijaMedioDelTipo(tipoDeCuentaId: Long, medio: Medio)
+
     @Query(
         """
         SELECT c.id AS cuentaId,
                c.nombre AS nombre,
                c.tipo AS tipo,
+               c.tipoDeCuentaId AS tipoDeCuentaId,
                c.limiteCentavos AS limiteCentavos,
                c.incluirEnPatrimonio AS incluirEnPatrimonio,
                COALESCE(SUM(m.importeCentavos), 0) AS saldoCentavos,
@@ -60,6 +85,31 @@ interface CuentaDao {
         """
     )
     fun observaSaldos(): Flow<List<SaldoCuenta>>
+}
+
+@Dao
+interface TipoDeCuentaDao {
+
+    @Query("SELECT * FROM tipo_cuenta ORDER BY orden, nombre")
+    fun observaTodos(): Flow<List<TipoDeCuenta>>
+
+    @Query("SELECT * FROM tipo_cuenta ORDER BY orden, nombre")
+    suspend fun todos(): List<TipoDeCuenta>
+
+    @Query("SELECT * FROM tipo_cuenta WHERE id = :id")
+    suspend fun porId(id: Long): TipoDeCuenta?
+
+    @Query("SELECT COALESCE(MAX(orden), -1) + 1 FROM tipo_cuenta")
+    suspend fun siguienteOrden(): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun inserta(tipo: TipoDeCuenta): Long
+
+    @Update
+    suspend fun actualiza(tipo: TipoDeCuenta)
+
+    @Delete
+    suspend fun elimina(tipo: TipoDeCuenta)
 }
 
 @Dao
@@ -354,6 +404,18 @@ interface MapeoDescripcionDao {
 
     @Query("SELECT * FROM mapeo_descripcion")
     suspend fun todos(): List<MapeoDescripcion>
+
+    @Query("SELECT * FROM mapeo_descripcion ORDER BY clave")
+    fun observaTodos(): Flow<List<MapeoDescripcion>>
+
+    @Query("SELECT * FROM mapeo_descripcion WHERE clave = :clave LIMIT 1")
+    suspend fun porClave(clave: String): MapeoDescripcion?
+
+    @Update
+    suspend fun actualiza(mapeo: MapeoDescripcion)
+
+    @Delete
+    suspend fun elimina(mapeo: MapeoDescripcion)
 
     @Query("SELECT categoriaId FROM mapeo_descripcion WHERE clave = :clave LIMIT 1")
     suspend fun categoriaDe(clave: String): Long?

@@ -48,7 +48,7 @@ Lo único que vale para cualquier cuenta es que **el dinero de una cartera se mu
 |---|---|
 | `tipo_vs_signo` | Voltea el tipo para que coincida con el signo: entrada ↔ salida, transferencia entrada ↔ salida. Los internos no se tocan: admiten cualquier signo |
 | `medio_incoherente` | Pone el medio que la cuenta impone. Sin regla declarada no se toca: lo que capturaste manda |
-| `sin_categoria` | Asigna la categoría **ya aprendida** para esa misma descripción, si existe y sigue viva |
+| `sin_categoria` | Asigna la categoría que dan las **reglas de categoría** para esa descripción —primero la de ese sentido, luego la general—, si existe y sigue viva |
 
 `sin_categoria` clasifica solo lo que se puede clasificar sin adivinar. Adivinar una categoría es peor que no tenerla: para el resto está la lista de revisión uno por uno.
 

@@ -72,6 +72,7 @@ fun AjustesPantalla(
     bloqueo: ControlBloqueo,
     alAbrirCuentas: () -> Unit,
     alAbrirCategorias: () -> Unit,
+    alAbrirReglas: () -> Unit,
     alAbrirCompromisos: () -> Unit,
     alAbrirArchivo: () -> Unit,
     alAbrirTutoriales: () -> Unit,
@@ -191,6 +192,9 @@ fun AjustesPantalla(
             }
             TextButton(onClick = alAbrirCategorias, modifier = Modifier.fillMaxWidth()) {
                 Text("Administrar categorías")
+            }
+            TextButton(onClick = alAbrirReglas, modifier = Modifier.fillMaxWidth()) {
+                Text("Reglas de categoría")
             }
             // Entrada fija a compromisos. La del tablero solo aparece cuando ya
             // hay alguno por vencer, asi que sin esta no habria forma de dar de
