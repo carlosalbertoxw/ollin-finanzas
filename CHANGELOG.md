@@ -22,7 +22,7 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 
 ### Cambiado
 
-- Bibliotecas y herramientas al día, iguales en las dos apps: Kotlin 2.5.0, KSP 2.3.15, kotlinx-serialization 1.13.0, Compose BOM 2026.12.00, biometric 1.4.0, DataStore 1.3.0, Gradle 9.8.2, Spotless 8.10.4, Vite 8.4.1 y las acciones de GitHub en sus últimas versiones. Compose 1.13 exige compilar contra la API 37.1 o posterior, así que la app se compila contra la 37.2; se sigue portando como en la 36. El classpath del build fija jackson 2.22.4.
+- Bibliotecas y herramientas al día, iguales en las dos apps: KSP 2.3.15, kotlinx-serialization 1.13.0, Compose BOM 2026.12.00, biometric 1.4.0, DataStore 1.3.0, Gradle 9.8.2, Spotless 8.10.4, Vite 8.4.1 y las acciones de GitHub en sus últimas versiones. Kotlin se queda en 2.4.21 hasta que CodeQL pueda analizar Kotlin 2.5. Compose 1.13 exige compilar contra la API 37.1 o posterior, así que la app se compila contra la 37.2; se sigue portando como en la 36. El classpath del build fija jackson 2.22.4.
 
 ### Corregido
 

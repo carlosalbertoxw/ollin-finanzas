@@ -6,7 +6,7 @@
 |---|---|
 | Gradle wrapper | 9.8.0 |
 | Android Gradle Plugin | 9.4.1 (con Kotlin integrado) |
-| Kotlin / KSP | 2.5.0 / 2.3.15 |
+| Kotlin / KSP | 2.4.21 / 2.3.15 |
 | Compose BOM | 2026.12.00 |
 | Room | 2.8.5 |
 | SQLCipher | 4.19.1 |
