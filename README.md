@@ -210,7 +210,7 @@ El sitio es un proyecto aparte y no pasa por Gradle. Pide Node 22.12 o superior
 cd web && npm ci && npm run dev
 ```
 
-- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37 · Kotlin 2.4.20 · AGP 9.4.1 · Gradle 9.8.0
+- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.2 · Kotlin 2.4.21 · AGP 9.4.1 · Gradle 9.8.2
 
 Entorno, comandos y convenciones con más detalle en [Desarrollo](docs/desarrollo.md).
 
