@@ -2,7 +2,7 @@
 agp = "9.4.1"
 # Kotlin 2.5 espera a CodeQL: su analisis de Kotlin (bundle 2.27.6) solo
 # acepta versiones anteriores a 2.4.30, y con 2.5.0 el job no compila.
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 ksp = "2.3.15"
 coreKtx = "1.19.1"
 lifecycle = "2.9.0"
