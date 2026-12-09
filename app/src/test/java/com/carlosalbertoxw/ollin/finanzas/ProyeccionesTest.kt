@@ -1,13 +1,13 @@
 package com.carlosalbertoxw.ollin.finanzas
 
 import com.carlosalbertoxw.ollin.finanzas.data.db.FlujoMes
-import com.carlosalbertoxw.ollin.finanzas.data.db.RenglonPresupuesto
+import com.carlosalbertoxw.ollin.finanzas.ui.screens.RenglonMeta
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * Las proyecciones son propiedades calculadas puras, pero son las que alimentan
- * las cifras grandes del tablero. Dos de ellas dividen, y ahi es donde una
+ * Las proyecciones y el renglon de cada meta del presupuesto son propiedades
+ * calculadas puras, pero son las que alimentan las cifras grandes del tablero. Dos de ellas dividen, y ahi es donde una
  * cuenta recien creada -sin ingresos, sin meta- puede tumbar la pantalla.
  */
 class ProyeccionesTest {
@@ -52,11 +52,11 @@ class ProyeccionesTest {
         assertEquals(0.0, mes.tasaAhorro, 0.0001)
     }
 
-    // -------------------------------------------------- RenglonPresupuesto
+    // --------------------------------------------------------- RenglonMeta
 
-    private fun renglon(meta: Long, real: Long) = RenglonPresupuesto(
+    private fun renglon(meta: Long, real: Long) = RenglonMeta(
         categoriaId = 11,
-        nombreCategoria = "Gasolina",
+        nombre = "Gasolina",
         metaCentavos = meta,
         realCentavos = real
     )
@@ -69,16 +69,14 @@ class ProyeccionesTest {
 
     /** Los gastos llegan en negativo, asi que el avance usa el absoluto. */
     @Test
-    fun `el avance y la desviacion usan el valor absoluto del real`() {
+    fun `el avance usa el valor absoluto del real`() {
         val r = renglon(meta = 150000, real = -120000)
         assertEquals(0.8, r.avance, 0.0001)
-        assertEquals(30000L, r.desviacionCentavos)
     }
 
     @Test
-    fun `pasarse del presupuesto da avance mayor a uno y desviacion negativa`() {
+    fun `pasarse del presupuesto da avance mayor a uno`() {
         val r = renglon(meta = 100000, real = -130000)
         assertEquals(1.3, r.avance, 0.0001)
-        assertEquals(-30000L, r.desviacionCentavos)
     }
 }

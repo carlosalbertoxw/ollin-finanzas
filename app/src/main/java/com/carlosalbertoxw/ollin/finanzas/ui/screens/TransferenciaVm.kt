@@ -150,7 +150,7 @@ class TransferenciaVm(private val repo: FinanzasRepositorio, private val movimie
         viewModelScope.launch {
             repo.guardaTransferencia(
                 fecha = fecha,
-                importeCentavos = centavos!!,
+                importeCentavos = centavos,
                 cuentaOrigenId = origen!!,
                 cuentaDestinoId = destino!!,
                 descripcion = descripcion.ifBlank { "Transferencia entre cuentas" },

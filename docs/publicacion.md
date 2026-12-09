@@ -220,7 +220,7 @@ Queda en `app/build/outputs/play/ollin-finanzas-x.y.z-play.aab`, firmado con la 
 ## Antes de etiquetar
 
 - Que `main` esté verde.
-- Correr [`pruebas-instrumentadas.yml`](../.github/workflows/pruebas-instrumentadas.yml) a mano si se tocó alguna pantalla.
+- Revisar que la última corrida de [`pruebas-instrumentadas.yml`](../.github/workflows/pruebas-instrumentadas.yml) esté en verde: corre sola en cada PR que toca la app, pero no bloquea la fusión.
 - Instalar el APK de release en un teléfono y abrirlo: R8 puede romper cosas que la compilación de depuración no enseña. Lo que más riesgo corre es que la base abra, por SQLCipher y Room.
 - Si hay migración nueva, instalar **encima** de la versión anterior con datos dentro, no sobre una instalación limpia. Es el único camino que recorre la gente y el único que el emulador no reproduce del todo.
 - Dejar el `CHANGELOG` como quedará publicado: ese texto es el cuerpo de la release y lo que la app enseña en *Acerca de*.

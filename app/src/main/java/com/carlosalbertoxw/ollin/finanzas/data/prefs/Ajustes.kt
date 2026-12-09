@@ -40,7 +40,6 @@ data class Ajustes(
     val reemplazarAlImportar: Boolean = true,
     val temaOscuro: Boolean? = null, // null = sigue al sistema
     val colorDinamico: Boolean = false,
-    val ultimoArchivo: String? = null,
     /** El saldo inicial solo se ocupa al dar de alta una cuenta; despues estorba. */
     val muestraSaldoInicial: Boolean = true,
     /**
@@ -118,7 +117,6 @@ class AjustesRepositorio(
         val REEMPLAZAR = booleanPreferencesKey("reemplazar_al_importar")
         val TEMA = stringPreferencesKey("tema")
         val DINAMICO = booleanPreferencesKey("color_dinamico")
-        val ULTIMO_ARCHIVO = stringPreferencesKey("ultimo_archivo")
         val SALDO_INICIAL = booleanPreferencesKey("muestra_saldo_inicial")
         val TUTORIALES = booleanPreferencesKey("muestra_tutoriales")
         val BUSCAR_ACTUALIZACIONES = booleanPreferencesKey("buscar_actualizaciones")
@@ -188,7 +186,6 @@ class AjustesRepositorio(
             else -> null
         },
         colorDinamico = p.lee(Claves.DINAMICO) ?: false,
-        ultimoArchivo = p.lee(Claves.ULTIMO_ARCHIVO),
         muestraSaldoInicial = p.lee(Claves.SALDO_INICIAL) ?: true,
         muestraTutoriales = p.lee(Claves.TUTORIALES) ?: true,
         buscarActualizaciones = p.lee(Claves.BUSCAR_ACTUALIZACIONES) ?: true,
@@ -409,12 +406,6 @@ class AjustesRepositorio(
 
     suspend fun guardaVersionAvisada(version: String) {
         contexto.almacen.edit { it[Claves.VERSION_AVISADA] = version }
-    }
-
-    suspend fun guardaUltimoArchivo(uri: String?) {
-        contexto.almacen.edit {
-            if (uri == null) it.remove(Claves.ULTIMO_ARCHIVO) else it[Claves.ULTIMO_ARCHIVO] = uri
-        }
     }
 }
 

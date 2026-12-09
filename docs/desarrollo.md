@@ -4,12 +4,12 @@
 
 | Pieza | Versión |
 |---|---|
-| Gradle wrapper | 9.8.0 |
-| Android Gradle Plugin | 9.4.1 (con Kotlin integrado) |
+| Gradle wrapper | 9.8.2 |
+| Android Gradle Plugin | 9.5.3 (con Kotlin integrado) |
 | Kotlin / KSP | 2.4.21 / 2.3.15 |
 | Compose BOM | 2026.12.00 |
 | Room | 2.8.5 |
-| SQLCipher | 4.19.1 |
+| SQLCipher | 4.21.0 |
 | JDK del proyecto | 17 (`sourceCompatibility`, `jvmTarget`) |
 | JDK para correr Gradle | 17 o superior (probado con 21 y 26) |
 | compileSdk / targetSdk / minSdk | 37.2 / 36 / 26 |
@@ -117,7 +117,7 @@ Si el archivo existe pero está incompleto, o apunta a un `.jks` inexistente, ah
 - **`room.schemaLocation`** — KSP escribe los esquemas en `app/schemas/`, que sí se versionan: son el contrato de cada versión de la base y la referencia contra la que se escribe la migración siguiente.
 - **La versión sale de `CHANGELOG.md`** — el `versionName` y el `versionCode` se derivan del primer encabezado `## [x.y.z]`, no del `build.gradle.kts`. Ver [publicación](publicacion.md).
 - **`buildConfig = true`** — solo para `URL_ACTUALIZACIONES`: la dirección que consulta la app tiene que quedar dentro del APK, y este es el único camino para ponerla ahí sin escribirla a mano en el código.
-- **`androidx.fragment` fijado a mano** — `biometric` 1.1.0 arrastra `fragment` 1.2.5, anterior a la API de `ActivityResult`: su `FragmentActivity` rechaza los request codes de más de 16 bits que genera `activity` 1.10.1, y **cualquier** selector de archivos revienta al abrirse. Quitar esa línea de `libs.versions.toml` vuelve a romper importar y exportar.
+- **`androidx.fragment` fijado a mano** — `biometric` 1.1.0 arrastraba `fragment` 1.2.5, anterior a la API de `ActivityResult`: su `FragmentActivity` rechazaba los request codes de más de 16 bits que genera `activity`, y **cualquier** selector de archivos reventaba al abrirse. `biometric` 1.4.0 ya pide la 1.6.2, que no tiene ese problema, pero sin la línea de `libs.versions.toml` `fragment` bajaría a esa desde la 1.9.1 con la que se prueba la app.
 - **`testOptions.unitTests`** con `isIncludeAndroidResources` y `isReturnDefaultValues`, para que las pruebas en la JVM no tropiecen con las clases stub de Android.
 - **`release`** con `isMinifyEnabled` e `isShrinkResources`.
 
@@ -138,22 +138,30 @@ Hay dos suites: las **unitarias**, en la JVM, y las **de interfaz**, que necesit
 | [`DineroTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/DineroTest.kt) | `parsea` con coma de millares contra coma decimal, formato europeo, paréntesis contables y basura; redondeo HALF_UP; los tres tramos de `formateaCompacto` con signo |
 | [`EnumsYNormalizacionTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/EnumsYNormalizacionTest.kt) | `normalizaClave` (acentos, espacios, idempotencia) y el `desdeEtiqueta` de cada enum; el signo esperado de los seis tipos de movimiento |
 | [`ProyeccionesTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ProyeccionesTest.kt) | Las guardas de división entre cero de `tasaAhorro` y `avance`, y que el presupuesto use el absoluto del gasto |
+| [`FechasTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/FechasTest.kt) | Cómo se leen las fechas: «Hoy», «Ayer», sin el año si es el actual, y la forma corta |
 | [`ClavePinTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ClavePinTest.kt) | PIN correcto e incorrecto, hash o sal ausentes, Base64 corrupto, que la derivación sea determinista por sal, y el sello: una huella vieja se reconoce como pendiente de migrar y un sello que falla cuenta como PIN incorrecto |
 | [`RevisaCalidadTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/RevisaCalidadTest.kt) | Los nueve detectores, uno por prueba, más el libro sano que no debe reportar nada. Afirma sobre los **datos** del hallazgo (cuentas citadas, periodos, importe), no sobre su prosa |
 | [`ReparaDatosTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ReparaDatosTest.kt) | Las tres reparaciones automáticas, y sobre todo que **ninguna toque el importe** |
 | [`FinanzasRepositorioTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/FinanzasRepositorioTest.kt) | Los invariantes de la puerta única de escritura: una transferencia nace con sus dos patas y muere con las dos, el origen no puede ser el destino, la contraparte se deriva aunque le manden otra, y el plan de un compromiso avanza y se deshace sin perder el día del mes |
+| [`TiposDeCuentaTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/TiposDeCuentaTest.kt) | Que cada cuenta se comporte como la base de su tipo: la siembra, las cuentas sin tipo, guardar y cambiar la base |
+| [`ReglasTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ReglasTest.kt) | Las reglas de categoría: su clave, el orden en que se resuelven y que una no pise a otra sin avisar |
 | [`ControlBloqueoTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ControlBloqueoTest.kt) | Arrancar cerrado, la gracia del selector de archivos con reloj monótono —y que un aviso retirado o caducado no se la regale a la siguiente salida—, el freno contra la fuerza bruta —escalada de la espera, tope y persistencia del contador— e `intentaPin`: en espera no se comprueba ni el PIN correcto, una huella vieja se guarda sellada al acertar, y una sellada no coincide con otro sello |
 | [`RecordatoriosTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/RecordatoriosTest.kt) | Qué avisa y qué no: la ventana, lo vencido primero, planes apagados o ya terminados, y la fecha formateada para una persona. También cuándo se programa la alarma: la hora en punto, la madrugada, el fin de mes, una hora movida por el usuario y una imposible guardada en disco |
 | [`ImportadorExcelTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ImportadorExcelTest.kt) | Round trip exportar→importar, sinónimos de encabezado, renglones incompletos, emparejado de transferencias e inferencia de tipo de cuenta |
 | [`ImportadorHojasTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ImportadorHojasTest.kt) | El regreso de Diccionarios, Presupuesto y Compromisos: naturaleza declarada, jerarquía de categorías, metas por mes, compromisos reconstruidos desde el próximo pago y el libro sin hoja de movimientos |
 | [`ExcelRoundTripTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ExcelRoundTripTest.kt) | Serial de fechas, letras de columna, centavos sin error acumulado, escritura y relectura del libro en ambos esquemas, escapado de XML, exportación parcial y libro vacío |
+| [`ConfiguracionEnExcelTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ConfiguracionEnExcelTest.kt) | Tipos de cuenta, reglas y ajustes van y vuelven en el `.xlsx`; el candado nunca |
 | [`ExportadorBordesTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ExportadorBordesTest.kt) | Compromisos con datos, catálogos incompletos, nombres que obligan a entrecomillar, y tres años de movimientos diarios |
 | [`XlsxLectorSeguridadTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/XlsxLectorSeguridadTest.kt) | Que el lector rechace un `DOCTYPE` —la bomba de entidades—, también escrito en UTF-16, respete el tope de tamaño, y no se deje inflar por índices: filas y columnas fuera de los límites de Excel, referencias que desbordan y el presupuesto de celdas |
 | [`XlsxLectorBlindajeTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/XlsxLectorBlindajeTest.kt) | Que el blindaje del parser no cueste una importación: el libro se lee aunque la fábrica de SAX se niegue a `setXIncludeAware` y a todas las banderas de seguridad, como la de Android |
 | [`EsquemaDeBaseTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/EsquemaDeBaseTest.kt) | La guardia de la base: cada versión con su json exportado y la cadena de migraciones sin huecos. Ver [modelo de datos](modelo-de-datos.md#migraciones) |
+| [`MigracionDeTiposDeCuentaTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/MigracionDeTiposDeCuentaTest.kt) | La migración 1 → 2 corrida en la JVM sobre una base armada con `1.json`, en cada PR y no solo antes de publicar |
 | [`RespaldosTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/RespaldosTest.kt) | Cuándo toca recordar un respaldo: la semana desde el último, el ancla cuando no hay ninguno, el reloj movido hacia atrás y qué dice el aviso. Ver [seguridad](seguridad.md#el-recordatorio) |
+| [`AvisoDeRespaldoTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/AvisoDeRespaldoTest.kt) | El aviso del tablero: cuándo sale, cuándo se va y cuánto dura quitarlo, con el reloj inyectado |
+| [`EstadoTableroTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/EstadoTableroTest.kt) | Cuándo sale «Empieza por aquí»: nunca antes de leer la base y los ajustes |
 | [`PreferenciasHeredadasTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/PreferenciasHeredadasTest.kt) | Actualizar por encima de una versión anterior: unas preferencias escritas por la 1.0.0 se leen sin cerrar la app, y una clave con el tipo equivocado se trata como ausente. Ver [modelo de datos](modelo-de-datos.md#las-preferencias-también-son-datos-guardados) |
 | [`ActualizacionesTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/ActualizacionesTest.kt) | El aviso de versión nueva sin red: comparación semántica (`1.10.0` es posterior a `1.9.0`), el `version.json` con sus aristas, el salto de redirección que solo se sigue hacia `https` y hacia el sitio, los enlaces que solo pueden ir a una descarga de las releases del repositorio, sin el sitio de respaldo (con `..`, `%2e`, usuario, puerto, consulta y fragmento rechazados), cuándo toca preguntar, que un día sin respuesta no gaste el turno, y que la petición no diga qué teléfono la hace (`User-Agent` propio) |
+| [`RegistroDeFallosTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/RegistroDeFallosTest.kt) | Que el informe de un fallo salga completo a la primera, con la traza recortada |
 | [`RendimientoTest`](../app/src/test/java/com/carlosalbertoxw/ollin/finanzas/RendimientoTest.kt) | Un libro de 50 000 movimientos y 5 000 descripciones: revisar la calidad, exportar e importar. No falla por tiempo —los runners varían demasiado—; comprueba el resultado y deja los tiempos en `app/build/pruebas/rendimiento.txt` para compararlos entre versiones. Tarda cerca de un minuto, así que **solo corre si se pide** (abajo) |
 
 Las pruebas de Excel escriben libros reales en `app/build/pruebas/`, útiles para abrirlos a mano y comprobar el resultado. El reporte HTML queda en `app/build/reports/tests/`.
@@ -208,6 +216,7 @@ Requieren un emulador o teléfono con **API 26 o superior**; no corren en la JVM
 | Prueba | Qué cubre |
 |---|---|
 | [`ComponentesComunesTest`](../app/src/androidTest/java/com/carlosalbertoxw/ollin/finanzas/ComponentesComunesTest.kt) | Los componentes de `ui/components` montados solos, sin actividad ni base: `TextoDinero`, `TarjetaCifra`, `TarjetaValor`, `EstadoVacio`, `SeccionTitulo` |
+| [`AvisoDeRespaldoEnTableroTest`](../app/src/androidTest/java/com/carlosalbertoxw/ollin/finanzas/AvisoDeRespaldoEnTableroTest.kt) | El aviso de respaldo en el tablero real: aparece, se quita con la cruz y se va solo al exportar |
 | [`NavegacionTest`](../app/src/androidTest/java/com/carlosalbertoxw/ollin/finanzas/NavegacionTest.kt) | Arranque sobre la app real, las pestañas de `Destino`, ir y volver entre ellas, y que el botón de Capturar retire la barra de abajo |
 | [`CandadoPinTest`](../app/src/androidTest/java/com/carlosalbertoxw/ollin/finanzas/CandadoPinTest.kt) | El candado por PIN en pantalla con el Keystore de verdad: el PIN correcto abre, el incorrecto avisa y cuenta, con fallos guardados hay que esperar aunque el PIN sea el bueno, y el diálogo de *Ajustes* respeta el mismo freno. Cada prueba arma su propio `ControlBloqueo` con un reloj que no avanza solo |
 | [`LlaveDelPinTest`](../app/src/androidTest/java/com/carlosalbertoxw/ollin/finanzas/LlaveDelPinTest.kt) | El sello del PIN con el Keystore: determinista en el mismo teléfono, y una huella sellada que no coincide fuera de él |
@@ -269,7 +278,8 @@ Siete flujos, todos con **JDK 21**, en [`.github/workflows/`](../.github/workflo
 | Flujo | Cuándo | Qué corre |
 |---|---|---|
 | `pruebas.yml` | push a `main` y cada PR | `licenseeAndroidRelease`, `testDebugUnitTest` con su cobertura (`koverXmlReportDebug`, `koverHtmlReportDebug`), `lintDebug`, `spotlessCheck`, `assembleDebugAndroidTest`, `assembleRelease`; y del sitio, `npm audit`, el build y que `version.json` siga trayendo lo que lee la app |
-| `pruebas-instrumentadas.yml` | lunes, y a mano | La suite de interfaz sobre un emulador |
+| `pruebas-instrumentadas.yml` | PR que tocan la app, lunes, y a mano | La suite de interfaz sobre un emulador; no bloquea la fusión |
+| `dependabot.yml` | cada PR de Dependabot | Activa el auto-merge en los parches y las menores |
 | `actualizacion.yml` | al etiquetar, lunes, y a mano | Instala la versión nueva sobre la anterior y comprueba que abre |
 | `publicacion.yml` | tag `vX.Y.Z` | Comprueba la etiqueta contra el CHANGELOG, invoca `pruebas.yml` y `actualizacion.yml`, corre `MigracionesTest` en emulador, firma, atesta y publica el APK con su SBOM |
 | `sitio.yml` | `web/**`, `CHANGELOG.md`, o al terminar una publicación | Construye el sitio, comprueba que la app aceptaría su `version.json` y lo publica en GitHub Pages |
@@ -292,15 +302,18 @@ El precio es que **cada cambio de dependencias tiene que traer su metadata**. Lo
 
 ```bash
 gh pr checkout <número>
-./gradlew --write-verification-metadata sha256 --refresh-dependencies --no-configuration-cache \
-  spotlessCheck licenseeAndroidRelease testDebugUnitTest koverHtmlReportDebug koverXmlReportDebug lintDebug assembleDebug \
-  assembleDebugAndroidTest assembleRelease bundleRelease :app:cyclonedxDirectBom :app:dependencies
+bash scripts/actualiza-huellas.sh
 git diff gradle/verification-metadata.xml   # solo deben aparecer las versiones del PR
+git commit -am "Verifica las dependencias de <lo que suba el PR>" && git push
 ```
+
+[`scripts/actualiza-huellas.sh`](../scripts/actualiza-huellas.sh) corre las tareas de todos los flujos con `--write-verification-metadata sha256 --refresh-dependencies` y agrega el `aapt2` de Linux (ver abajo). No hace commit: el diff es la revisión.
+
+**Los parches y las menores se fusionan solos.** [`dependabot.yml`](../.github/workflows/dependabot.yml) activa el auto-merge en esos PR de Dependabot, y GitHub los fusiona cuando pasan los checks que el ruleset exige en `main`: compilar debug y release con las pruebas, el sitio y los tres análisis de CodeQL. Los de Gradle esperan a que se empujen sus huellas; los de las acciones y del sitio entran sin tocarlos. Las versiones mayores se revisan y se fusionan a mano.
 
 Las tareas son las que corren los flujos: si falta una, el flujo que la usa resolverá algo que no está en la lista y fallará. **`--refresh-dependencies` no es opcional.** Sin él, Gradle sirve de la caché local los POM padre y los BOM sin volver a pedirlos, no los apunta, y el runner, que empieza con la caché vacía, falla.
 
-**`aapt2` va aparte.** Es un JAR distinto por sistema operativo (`aapt2-<versión>-windows.jar`, `-linux.jar`…) y Gradle solo apunta el de la máquina que genera la lista, pero los runners son Linux. Cada vez que suba el Android Gradle Plugin, hay que agregar a mano el de Linux dentro del `<component name="aapt2">`, comprobando antes que el SHA-1 coincida con el publicado:
+**`aapt2` va aparte.** Es un JAR distinto por sistema operativo (`aapt2-<versión>-windows.jar`, `-linux.jar`…) y Gradle solo apunta el de la máquina que genera la lista, pero los runners son Linux. Cada vez que suba el Android Gradle Plugin hay que agregar el de Linux dentro del `<component name="aapt2">`, comprobando antes que el SHA-1 coincida con el publicado. El script lo hace solo; a mano sería así:
 
 ```bash
 V=<versión de aapt2 que aparece en la lista>

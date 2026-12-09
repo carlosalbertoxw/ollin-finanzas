@@ -1,9 +1,10 @@
 # La suite de interfaz, sobre un emulador.
 #
-# No corre en cada push a proposito. Levantar un emulador cuesta unos diez
-# minutos y las de interfaz dependen de animaciones, dialogos y relojes: su
-# intermitencia acabaria enseñando a ignorar el aspa roja, que es peor que no
-# tenerlas. Van una vez por semana y a mano cuando se ha tocado una pantalla.
+# En un PR corre solo si toca la app, y no es un check obligatorio del ruleset:
+# avisa sin bloquear la fusion. Levantar un emulador cuesta unos diez minutos y
+# estas pruebas dependen de animaciones, dialogos y relojes; si fallaran al azar
+# y ademas bloquearan, acabarian enseñando a ignorar el aspa roja. Tambien van
+# los lunes y a mano, y ninguna de esas corridas bloquea nada.
 #
 # La prueba de actualizacion se mudo a su propio flujo el dia que empezo a
 # bloquear una publicacion. Ver .github/workflows/actualizacion.yml. Las de
@@ -12,6 +13,13 @@
 name: Pruebas de interfaz
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'app/src/**'
+      - 'app/build.gradle.kts'
+      - 'gradle/**'
+      - '.github/workflows/pruebas-instrumentadas.yml'
   workflow_dispatch:
   schedule:
     # Lunes a las 6:00 UTC, medianoche en el centro de Mexico.
@@ -19,6 +27,11 @@ on:
 
 permissions:
   contents: read
+
+# Un push nuevo al mismo PR deja sin sentido la corrida anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   interfaz:

@@ -1,0 +1,46 @@
+name: Dependabot
+
+# Fusion automatica de las actualizaciones de parche y menores. Este flujo no
+# fusiona nada por su cuenta: activa el auto-merge del PR, y GitHub lo fusiona
+# cuando pasan los checks que exige el ruleset de main. Entre ellos esta App
+# Android, que compila debug y release y corre las pruebas, y los tres analisis
+# de CodeQL. Las versiones mayores quedan para revisarlas a mano.
+#
+# Un PR de Gradle no pasa los checks hasta que trae sus huellas: ver
+# scripts/actualiza-huellas.sh. En cuanto se empujan y el CI queda en verde,
+# el auto-merge lo fusiona.
+#
+# pull_request_target y no pull_request: en pull_request, Dependabot recibe un
+# GITHUB_TOKEN de solo lectura, y activar el auto-merge necesita escribir. Es
+# seguro porque este flujo no hace checkout ni ejecuta nada del PR: solo lee
+# sus metadatos y llama a la API de GitHub.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+jobs:
+  auto-merge:
+    name: Fusion automatica
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'carlosalbertoxw/ollin-finanzas'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Leer la actualizacion
+        id: metadatos
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Activar el auto-merge si es parche o menor
+        if: >-
+          steps.metadatos.outputs.update-type == 'version-update:semver-patch' ||
+          steps.metadatos.outputs.update-type == 'version-update:semver-minor'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --merge "$PR"

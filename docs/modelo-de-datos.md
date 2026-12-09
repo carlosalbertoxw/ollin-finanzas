@@ -170,7 +170,6 @@ Por debajo hay una red: las lecturas pasan por `lee()`, que comprueba el tipo en
 | `SaldoCuenta` | Saldo vivo = suma de todos los movimientos de la cuenta |
 | `FlujoMes` | Ingresos, gasto de consumo y compra de patrimonio del mes; de ahí salen el neto y la tasa de ahorro |
 | `MovimientoDetallado` | Movimiento + nombre de cuenta, nombre de categoría y tipo de cuenta |
-| `RenglonPresupuesto` | Meta contra realidad, con desviación y avance |
 | `UsoCategoria` | Cuántos movimientos cuelgan de cada categoría; decide si se puede borrar o solo archivar |
 
 ## Migraciones
@@ -203,7 +202,7 @@ val MIGRACIONES: Array<Migration> = arrayOf(DE_1_A_2)
 
 El `databaseBuilder` ya las registra con `addMigrations(*MIGRACIONES)`: no hay que tocarlo.
 
-Sube también la **versión de la app** ([publicación](publicacion.md#el-número-de-versión)). Un cambio de esquema con migración es de los que mueven el número mayor.
+Sube también la **versión de la app** ([publicación](publicacion.md#el-changelog-manda)). Un cambio de esquema con migración es de los que mueven el número mayor.
 
 ### Lo que vigila la suite
 

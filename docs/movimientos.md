@@ -27,7 +27,7 @@ Todo importe vive como **centavos en un `Long`** ([`Dinero`](../app/src/main/jav
 
 Los dos últimos son **internos**: no llevan categoría ni cruzan contra nadie. Y admiten cualquier signo a propósito: una tarjeta puede arrancar debiendo, y un activo puede revaluarse o depreciarse.
 
-El `signoEsperado` no es decorativo: es lo que permite detectar y reparar los renglones donde la etiqueta contradice al importe. Ver [calidad](calidad.md#tipo-y-signo-se-contradicen).
+El `signoEsperado` no es decorativo: es lo que permite detectar y reparar los renglones donde la etiqueta contradice al importe. Ver [calidad](calidad.md#los-hallazgos).
 
 ### El ajuste de valor guarda la diferencia
 
