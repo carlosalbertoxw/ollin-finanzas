@@ -22,6 +22,8 @@ Lo que **no** hay es framework. Es una página de descarga: el DOM lo toca un ar
 ```
 web/
 ├── index.html                La página entera, con el texto ya escrito y sus metadatos
+├── privacidad/
+│   └── index.html            La política de privacidad, la URL que pide Google Play
 ├── src/
 │   ├── main.js               Rellena los huecos por id con la versión horneada
 │   ├── version.js            Generado. La versión, para la página
@@ -37,6 +39,8 @@ web/
 ```
 
 ### Los dos archivos de versión no se versionan
+
+La política de privacidad es una segunda página del mismo build ([`vite.config.js`](../web/vite.config.js) las declara a las dos), así que comparte estilo y política de contenido; Google Play la pide en su propia URL. Si cambia lo que la app guarda, pide o envía, se actualiza junto con su fecha de vigencia.
 
 Para buscadores y para compartir, `index.html` declara su URL canónica, Open Graph, la tarjeta de X y un bloque JSON-LD de tipo `SoftwareApplication`. `public/compartir.png` es una copia de `fastlane/metadata/android/es-419/images/featureGraphic.png`: si cambia la imagen destacada de la ficha, se copia también aquí. La página publica su propio `public/sitemap.xml`, y el `robots.txt` del dominio lo anuncia: los buscadores solo leen el de la raíz, que genera el repositorio [`carlosalbertoxw.github.io`](https://github.com/carlosalbertoxw/carlosalbertoxw.github.io) en `src/app/robots.ts`.
 

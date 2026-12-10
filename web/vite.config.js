@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 /**
@@ -56,6 +57,14 @@ export default defineConfig({
   plugins: [seguridad],
   build: {
     outDir: 'dist',
-    emptyOutDir: true
+    emptyOutDir: true,
+    // Dos páginas: la de descarga y la política de privacidad, que Google Play pide
+    // en su propia URL. Las dos pasan por el plugin de seguridad.
+    rollupOptions: {
+      input: {
+        principal: fileURLToPath(new URL('./index.html', import.meta.url)),
+        privacidad: fileURLToPath(new URL('./privacidad/index.html', import.meta.url))
+      }
+    }
   }
 })
