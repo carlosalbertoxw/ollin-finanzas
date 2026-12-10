@@ -118,6 +118,8 @@ Y fuera de la app:
 ```
 .github/workflows/   Pruebas, release firmado y publicación del sitio
 web/                 El sitio de descarga (Vite), publicado en GitHub Pages
+docs/                La documentación; en docs/decisiones/, el porqué de cada decisión
+scripts/             actualiza-huellas.sh, para las huellas de las dependencias
 CHANGELOG.md         La versión y las notas, en un solo lugar
 ```
 
@@ -162,6 +164,7 @@ Decisiones que no son las de default, y por qué:
 - [Actualizaciones](docs/actualizaciones.md) — qué se consulta, qué no sale del teléfono y el contrato del `version.json`.
 - [Publicación](docs/publicacion.md) — versionado, firma, release automatizado y cómo se entera la app de una versión nueva.
 - [El sitio](docs/sitio.md) — la página de descarga con Vite, GitHub Pages y de dónde salen sus datos.
+- [Decisiones](docs/decisiones/README.md) — por qué la app es como es, una decisión por página.
 - [Registro de cambios](CHANGELOG.md) — qué trae cada versión. De aquí salen la versión del APK y las notas de cada lanzamiento.
 - [Contribuir](CONTRIBUTING.md) — cómo se reportan fallos y se proponen cambios, y lo que pide cada pull request.
 
@@ -177,7 +180,8 @@ respaldo es la exportación a `.xlsx`, que tú decides dónde guardar.
 La única llamada a internet es preguntarle al sitio del proyecto, una vez al día, si hay
 una versión más nueva: un `GET` a un archivo estático que no manda ningún dato tuyo, ni
 siquiera qué versión traes ni qué teléfono tienes — la comparación ocurre en el teléfono. El
-sitio lo sirve GitHub Pages, que ve la IP de quien pregunta como con cualquier página web.
+sitio lo sirve GitHub Pages detrás de Cloudflare, y los dos ven la IP de quien pregunta, como con
+cualquier página web.
 Se apaga en *Ajustes*, y
 apagada la app no toca la red en ningún momento. Nunca descarga ni instala nada por su
 cuenta: cuando hay versión nueva, *Acerca de* enseña un botón que abre el sitio.
@@ -212,7 +216,7 @@ El sitio es un proyecto aparte y no pasa por Gradle. Pide Node 22.12 o superior
 cd web && npm ci && npm run dev
 ```
 
-- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.2 · Kotlin 2.4.21 · AGP 9.4.1 · Gradle 9.8.2
+- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.2 · Kotlin 2.4.21 · AGP 9.5.3 · Gradle 9.8.2
 
 Entorno, comandos y convenciones con más detalle en [Desarrollo](docs/desarrollo.md).
 

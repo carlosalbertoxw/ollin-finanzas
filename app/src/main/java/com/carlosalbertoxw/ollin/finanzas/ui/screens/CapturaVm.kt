@@ -399,7 +399,7 @@ class CapturaVm(
                         id = movimientoId ?: 0L,
                         fecha = fecha,
                         importeCentavos = diferenciaDelAjuste() ?: 0L,
-                        cuentaId = cuenta!!,
+                        cuentaId = cuenta,
                         categoriaId = null,
                         descripcion = descripcion.trim(),
                         medio = medio,
@@ -417,8 +417,8 @@ class CapturaVm(
                 // Se escribe como par ligado para que el patrimonio neto no baje.
                 repo.guardaTransferencia(
                     fecha = fecha,
-                    importeCentavos = centavos!!,
-                    cuentaOrigenId = cuenta!!,
+                    importeCentavos = centavos,
+                    cuentaOrigenId = cuenta,
                     cuentaDestinoId = activo!!,
                     descripcion = descripcion.trim(),
                     nota = nota.ifBlank { null },
@@ -430,8 +430,8 @@ class CapturaVm(
                     Movimiento(
                         id = movimientoId ?: 0L,
                         fecha = fecha,
-                        importeCentavos = if (saleDinero()) -centavos!! else centavos!!,
-                        cuentaId = cuenta!!,
+                        importeCentavos = if (saleDinero()) -centavos else centavos,
+                        cuentaId = cuenta,
                         categoriaId = categoriaId,
                         descripcion = descripcion.trim(),
                         medio = medio,

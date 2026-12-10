@@ -137,9 +137,8 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
     suspend fun listaCompromisos(): List<Compromiso> = compromisos.todos()
 
     /**
-     * Todos los movimientos y nada mas. La auditoria de calidad usaba
-     * [datosParaExportar] para llegar a ellos, y de paso cargaba presupuestos y
-     * compromisos que no mira.
+     * Todos los movimientos y nada mas: la revision de calidad no mira
+     * presupuestos ni compromisos, y no tiene por que cargarlos.
      */
     suspend fun listaMovimientos(): List<Movimiento> = withContext(Dispatchers.IO) {
         movimientos.todos()
@@ -515,17 +514,5 @@ class FinanzasRepositorio(private val db: OllinDatabase, private val resolver: C
             ?.let { return it }
         return resolver.openOutputStream(uri, "w")
             ?: error("No se pudo escribir en el archivo seleccionado")
-    }
-
-    suspend fun datosParaExportar(): DatosExportacion = withContext(Dispatchers.IO) {
-        DatosExportacion(
-            cuentas = cuentas.todas().filter { !it.archivada },
-            categorias = categorias.todas(),
-            movimientos = movimientos.todos(),
-            presupuestos = presupuestos.todos(),
-            compromisos = compromisos.todos(),
-            tiposDeCuenta = tiposDeCuenta.todos(),
-            reglas = mapeos.todos()
-        )
     }
 }

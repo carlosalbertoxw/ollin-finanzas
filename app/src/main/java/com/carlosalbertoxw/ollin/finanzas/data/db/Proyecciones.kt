@@ -44,19 +44,3 @@ data class MovimientoDetallado(
     val nombreCategoria: String?,
     val tipoCuenta: TipoCuenta
 )
-
-/** Fila del comparativo presupuesto contra realidad. */
-data class RenglonPresupuesto(
-    val categoriaId: Long,
-    val nombreCategoria: String,
-    val metaCentavos: Long,
-    val realCentavos: Long
-) {
-    val desviacionCentavos: Long get() = metaCentavos - kotlin.math.abs(realCentavos)
-    val avance: Double
-        get() = if (metaCentavos <= 0L) {
-            0.0
-        } else {
-            kotlin.math.abs(realCentavos).toDouble() / metaCentavos
-        }
-}

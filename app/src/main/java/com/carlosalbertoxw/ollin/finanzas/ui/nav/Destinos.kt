@@ -23,9 +23,7 @@ enum class Destino(val ruta: String, val titulo: String, val icono: ImageVector)
 }
 
 object Rutas {
-    const val CAPTURA = "captura"
     const val CAPTURA_CON_ID = "captura?id={id}&compromiso={compromiso}"
-    const val TRANSFERENCIA = "transferencia"
     const val TRANSFERENCIA_CON_ID = "transferencia?id={id}"
     const val ARCHIVO = "archivo"
     const val CUENTAS = "cuentas"

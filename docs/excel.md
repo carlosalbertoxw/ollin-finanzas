@@ -58,10 +58,20 @@ El libro incluye además anchos de columna, panel congelado en el encabezado, va
 | [`Ooxml.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/Ooxml.kt) | Seriales de fecha, letras de columna, escape de XML, saneo de nombres de hoja |
 | [`XlsxEscritor.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/XlsxEscritor.kt) | Serializa el paquete OOXML completo dentro de un ZIP |
 | [`XlsxLector.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/XlsxLector.kt) | Lee un `.xlsx` con el SAX del JDK |
+| [`CatalogoHojas.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/CatalogoHojas.kt) | Las hojas que se pueden exportar (`HojaExportable`) y el ancho de Registros (`EsquemaExportacion`) |
 | [`DatosExportacion.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/DatosExportacion.kt) | Fotografía de los datos en el momento de exportar |
-| [`ExportadorExcel.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ExportadorExcel.kt) | Arma las hojas |
-| [`ImportadorExcel.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ImportadorExcel.kt) | Vuelca un libro en la base |
-| [`LectorCatalogos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/LectorCatalogos.kt) | Interpreta Diccionarios, Presupuesto y Compromisos; no toca la base |
+| [`ExportadorExcel.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ExportadorExcel.kt) | Arma el libro: la hoja Registros con sus validaciones, y lo que comparten las demás (rangos, `SUMIFS` por mes, totales) |
+| [`HojasDeCatalogos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojasDeCatalogos.kt) | Diccionarios, Tipos de cuenta, Reglas y Configuracion |
+| [`HojaBalance.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojaBalance.kt) | La hoja Balance |
+| [`HojaIngresosEgresos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojaIngresosEgresos.kt) | La hoja Ingresos y egresos |
+| [`HojaPresupuesto.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojaPresupuesto.kt) | La hoja Presupuesto |
+| [`HojaTransferencias.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojaTransferencias.kt) | La hoja Transferencias |
+| [`HojaCompromisos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/HojaCompromisos.kt) | La hoja Compromisos |
+| [`ImportadorExcel.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ImportadorExcel.kt) | Vuelca un libro en la base dentro de una sola transacción: cuentas, categorías y movimientos |
+| [`RenglonesDelLibro.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/RenglonesDelLibro.kt) | Lee la hoja Registros: qué columna es cuál, cada celda, y corrige tipos contra el signo y transferencias a medias. No toca la base |
+| [`ImportadorCatalogos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ImportadorCatalogos.kt) | Aplica Tipos de cuenta, Presupuesto, Compromisos y Reglas, dentro de la transacción del importador |
+| [`LectorCatalogos.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/LectorCatalogos.kt) | Interpreta las hojas de catálogo —Diccionarios, Tipos de cuenta, Presupuesto, Compromisos, Reglas y Configuracion—; no toca la base |
+| [`ResultadoImportacion.kt`](../app/src/main/java/com/carlosalbertoxw/ollin/finanzas/data/excel/ResultadoImportacion.kt) | Opciones de importación, el resultado y sus diagnósticos, para la pantalla de Archivo |
 
 Los índices de estilo de `Estilo` deben coincidir en orden exacto con `cellXfs` en `XlsxEscritor.estilosXml()`.
 

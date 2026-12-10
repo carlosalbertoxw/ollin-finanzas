@@ -21,7 +21,7 @@ Lo que **no** hay es framework. Es una página de descarga: el DOM lo toca un ar
 
 ```
 web/
-├── index.html                La página entera, con el texto ya escrito
+├── index.html                La página entera, con el texto ya escrito y sus metadatos
 ├── src/
 │   ├── main.js               Rellena los huecos por id con la versión horneada
 │   ├── version.js            Generado. La versión, para la página
@@ -30,11 +30,15 @@ web/
 │   └── genera-version.mjs    Escribe los dos archivos de versión
 ├── public/
 │   ├── glifo.svg             El mismo glifo que el icono de la app
+│   ├── compartir.png         La imagen destacada de Google Play, para og:image
+│   ├── sitemap.xml           La URL de la página, para los buscadores
 │   └── version.json          Generado. La versión, para la app
 └── vite.config.js
 ```
 
 ### Los dos archivos de versión no se versionan
+
+Para buscadores y para compartir, `index.html` declara su URL canónica, Open Graph, la tarjeta de X y un bloque JSON-LD de tipo `SoftwareApplication`. `public/compartir.png` es una copia de `fastlane/metadata/android/es-419/images/featureGraphic.png`: si cambia la imagen destacada de la ficha, se copia también aquí. La página publica su propio `public/sitemap.xml`, y el `robots.txt` del dominio lo anuncia: los buscadores solo leen el de la raíz, que genera el repositorio [`carlosalbertoxw.github.io`](https://github.com/carlosalbertoxw/carlosalbertoxw.github.io) en `src/app/robots.ts`.
 
 `public/version.json` y `src/version.js` los escribe [`genera-version.mjs`](../web/scripts/genera-version.mjs) en cada compilación, y están en el `.gitignore`. Tenerlos en git sería tener la versión en dos lugares y uno de ellos siempre atrasado, y ese desajuste es justo el que rompe el aviso de la app.
 
@@ -122,18 +126,18 @@ Es de donde la gente baja el APK, así que lo que importa es que nadie pueda cam
 
 - **Política de contenido.** El build inyecta una `Content-Security-Policy` por `<meta>` ([`vite.config.js`](../web/vite.config.js)): solo se ejecuta, se estila y se carga lo que viene del propio sitio, sin `unsafe-inline`. Un script colado en la cadena de build o un CDN que nadie pidió no corre.
 - **Sin referer.** Quien sale de aquí hacia GitHub no lleva de dónde venía.
-- **HTTPS.** Lo da GitHub Pages, siempre que *Enforce HTTPS* esté activado en *Settings → Pages*: sin eso, el dominio propio también responde en claro.
+- **HTTPS.** La redirección de `http` a `https` y HSTS con `preload` los pone Cloudflare, que está delante de GitHub Pages (ver abajo).
 
-### Riesgo aceptado: se puede enmarcar
+### Las cabeceras las pone Cloudflare
 
-GitHub Pages no deja poner cabeceras propias, y las dos que faltan no funcionan desde una `<meta>`: `frame-ancestors` (o `X-Frame-Options`), que impediría que otra página incruste esta en un `<iframe>`, y `Strict-Transport-Security`.
+GitHub Pages no deja poner cabeceras propias, y dos de las que importan aquí no funcionan desde una `<meta>`: `frame-ancestors`, que impide que otra página enmarque esta para tapar o mover el botón de descarga (*clickjacking*), y `Strict-Transport-Security`. Por eso el dominio `carlosalbertoxw.com` pasa por el proxy de Cloudflare, que agrega a cada respuesta HSTS con `preload`, una CSP con `frame-ancestors 'none'`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy` y `Permissions-Policy`, y redirige `http` → `https` con un 301. Esa configuración es de todo el dominio y no vive en este repositorio: está documentada en el del dominio, [`carlosalbertoxw.github.io`](https://github.com/carlosalbertoxw/carlosalbertoxw.github.io/blob/main/docs/cloudflare.md).
 
-Sin `frame-ancestors`, alguien podría montar una página que enmarque esta y tape o mueva el botón de descarga (*clickjacking*). Se acepta porque lo que se protege no depende de la página: el APK se descarga de las releases de GitHub, la huella del certificado está en el README del repositorio —no solo aquí— y Android rechaza una actualización firmada con otra llave. Engañar a alguien para que pulse el botón le da, en el peor caso, el APK legítimo.
+La CSP de Cloudflare es más amplia que la de la página: permite scripts en línea y la analítica de Cloudflare porque el resto del dominio los usa. Aquí no importa: con dos políticas, el navegador exige las dos, así que en esta página manda la `<meta>`, que es la más estricta.
 
-Si algún día hace falta cerrarlo, el camino es poner delante del dominio propio un CDN que permita cabeceras y servir desde ahí `Content-Security-Policy: frame-ancestors 'none'` y HSTS. Un script que saque la página de cualquier `iframe` lo resolvería a medias: el atacante puede enmarcarla con `sandbox` y desactivarlo.
+Aun sin esas cabeceras, lo que se protege no dependería de la página: el APK se descarga de las releases de GitHub, la huella del certificado está en el README del repositorio —no solo aquí— y Android rechaza una actualización firmada con otra llave. Engañar a alguien para que pulse el botón le daría, en el peor caso, el APK legítimo.
 
 ## Privacidad del sitio
 
 Sin analítica, sin cookies, sin rastreadores, sin fuentes remotas —la tipografía es la del sistema— y sin peticiones más allá de sus propios assets: la versión viene horneada en el build.
 
-Lo sirve GitHub Pages, que como cualquier servidor ve la dirección IP de quien pide una página. Está dicho en la propia página, en la sección de privacidad: sería incoherente prometer que el libro no sale del teléfono y callar lo que sí se puede saber por visitar el sitio.
+Lo sirve GitHub Pages detrás del proxy de Cloudflare, y los dos, como cualquier servidor, ven la dirección IP de quien pide una página. Cloudflare además cuenta las peticiones en las estadísticas del dominio; su analítica web, la que corre en el navegador, aquí no: la política de contenido de la página bloquea su script. Está dicho en la propia página, en la sección de privacidad: sería incoherente prometer que el libro no sale del teléfono y callar lo que sí se puede saber por visitar el sitio.

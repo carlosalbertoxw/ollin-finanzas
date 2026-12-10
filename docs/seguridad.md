@@ -2,7 +2,7 @@
 
 Ollin Finanzas no manda a ningún servidor nada de lo que capturas: no hay cuenta, no hay nube, no hay analítica y no hay publicidad.
 
-Hace **una** llamada a internet, y conviene decirla completa: le pregunta al sitio del proyecto, una vez al día, si existe una versión más nueva. Es un `GET` a un archivo estático que no lleva ningún dato tuyo —ni identificador, ni qué versión traes, ni el modelo del teléfono— y se apaga en *Ajustes*. Lo recibe GitHub Pages, que sirve el sitio y ve la IP de quien pregunta, como con cualquier página web. La app no se instala desde Google Play, así que sin eso nadie se enteraría nunca de una actualización. Los detalles están en [publicación](publicacion.md#cómo-se-entera-la-app).
+Hace **una** llamada a internet, y conviene decirla completa: le pregunta al sitio del proyecto, una vez al día, si existe una versión más nueva. Es un `GET` a un archivo estático que no lleva ningún dato tuyo —ni identificador, ni qué versión traes, ni el modelo del teléfono— y se apaga en *Ajustes*. Lo recibe GitHub Pages, que sirve el sitio y ve la IP de quien pregunta, como con cualquier página web. La app no se instala desde Google Play, así que sin eso nadie se enteraría nunca de una actualización. Los detalles están en [actualizaciones](actualizaciones.md).
 
 ## Por dónde podría entrar alguien
 
