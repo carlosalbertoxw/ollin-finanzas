@@ -16,6 +16,10 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 
 ## [Sin publicar]
 
+## [1.4.0] - 2026-12-10
+
+Tus propios tipos de cuenta, las reglas de categoría a la vista y la categoría que se pone sola al capturar, un respaldo que lleva toda tu configuración, y cifras y fechas que se leen completas.
+
 ### Añadido
 
 - **Ollin Finanzas se puede compilar para Google Play.** La copia de Play no busca versiones nuevas —ahí avisa y actualiza la tienda— y ni siquiera tiene permiso de internet. La del sitio no cambia. Ver [Google Play](https://github.com/carlosalbertoxw/ollin-finanzas/blob/main/docs/publicacion.md#google-play).
@@ -190,7 +194,8 @@ Primera versión pública.
 - **Aviso de actualizaciones.** Ollin consulta una vez al día si hay una versión más nueva publicada y lo enseña en *Acerca de*. Se apaga en Ajustes. Ver [seguridad y privacidad](https://github.com/carlosalbertoxw/ollin-finanzas/blob/main/docs/seguridad.md).
 - **Sitio de descarga** en GitHub Pages, con el APK firmado, su huella y las instrucciones de instalación fuera de la tienda.
 
-[Sin publicar]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.3.0...HEAD
+[Sin publicar]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.3.0...v1.4.0
 [1.3.0]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/carlosalbertoxw/ollin-finanzas/compare/v1.0.3...v1.1.0
