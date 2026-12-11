@@ -16,6 +16,10 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 
 ## [Sin publicar]
 
+### Seguridad
+
+- **Las herramientas de compilación ya no arrastran una guava con una vulnerabilidad conocida.** El plugin de Android traía la 33.7.1, Lint la 33.4.0 y el procesador de Room la 33.2.1, las tres afectadas por [GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94); ahora el build exige la 33.7.2. No viajaba en el APK, pero corría en la máquina que firma las releases.
+
 ### Corregido
 
 - **La fusión automática de Dependabot ya arranca.** El flujo que activa el auto-merge en los parches y las menores usaba `pull_request_target`, que GitHub ya no deja arrancar en un repositorio público: salía en rojo en cada PR y nunca llegó a fusionar nada. Ahora usa `pull_request`.
