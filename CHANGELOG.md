@@ -16,6 +16,10 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 
 ## [Sin publicar]
 
+### Corregido
+
+- **La fusión automática de Dependabot ya arranca.** El flujo que activa el auto-merge en los parches y las menores usaba `pull_request_target`, que GitHub ya no deja arrancar en un repositorio público: salía en rojo en cada PR y nunca llegó a fusionar nada. Ahora usa `pull_request`.
+
 ## [1.4.0] - 2026-12-10
 
 Tus propios tipos de cuenta, las reglas de categoría a la vista y la categoría que se pone sola al capturar, un respaldo que lleva toda tu configuración, y cifras y fechas que se leen completas.
