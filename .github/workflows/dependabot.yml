@@ -10,13 +10,18 @@ name: Dependabot
 # scripts/actualiza-huellas.sh. En cuanto se empujan y el CI queda en verde,
 # el auto-merge lo fusiona.
 #
-# pull_request_target y no pull_request: en pull_request, Dependabot recibe un
-# GITHUB_TOKEN de solo lectura, y activar el auto-merge necesita escribir. Es
-# seguro porque este flujo no hace checkout ni ejecuta nada del PR: solo lee
-# sus metadatos y llama a la API de GitHub.
+# pull_request y no pull_request_target. GitHub ya no deja arrancar un flujo
+# con pull_request_target en un repositorio publico sin una politica de Actions
+# que lo permita, y lo rechaza antes de evaluar el `if`: con ese evento, cada
+# PR —de Dependabot o no— salia con este flujo en startup_failure, y el
+# auto-merge no llego a activarse ni una vez. En pull_request, el GITHUB_TOKEN
+# de un PR de Dependabot es de solo lectura por omision; el bloque
+# `permissions` del job lo sube a lo justo para activar el auto-merge. En
+# cualquier otro PR el job se salta. Este flujo no hace checkout ni ejecuta
+# nada del PR: solo lee sus metadatos y llama a la API de GitHub.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
