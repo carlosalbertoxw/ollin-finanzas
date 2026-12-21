@@ -18,3 +18,5 @@ Kotlin se queda en 2.4.21. El PR de Dependabot que sube a 2.5 se deja abierto co
 ## Consecuencias
 
 El resto del grupo de Kotlin (KSP, kotlinx-serialization) sí se actualiza. El comentario en [`libs.versions.toml`](../../gradle/libs.versions.toml) explica por qué Kotlin no sube.
+
+Revisado el 2026-12-21: el bundle 2.27.7, el que trae `codeql-action` v4.39.7, sigue sin aceptar 2.5.0. La rama principal de CodeQL ya lo agrega a las versiones que analiza (`java/kotlin-extractor/versions.bzl`), así que debería llegar con el próximo bundle.
