@@ -4,12 +4,12 @@
 
 | Pieza | Versión |
 |---|---|
-| Gradle wrapper | 9.8.2 |
+| Gradle wrapper | 9.9.4 |
 | Android Gradle Plugin | 9.5.3 (con Kotlin integrado) |
-| Kotlin / KSP | 2.4.21 / 2.3.15 |
+| Kotlin / KSP | 2.4.21 / 2.3.16 |
 | Compose BOM | 2026.12.00 |
 | Room | 2.8.5 |
-| SQLCipher | 4.21.0 |
+| SQLCipher | 4.22.0 |
 | JDK del proyecto | 17 (`sourceCompatibility`, `jvmTarget`) |
 | JDK para correr Gradle | 17 o superior (probado con 21 y 26) |
 | compileSdk / targetSdk / minSdk | 37.2 / 36 / 26 |
@@ -117,7 +117,7 @@ Si el archivo existe pero está incompleto, o apunta a un `.jks` inexistente, ah
 - **`room.schemaLocation`** — KSP escribe los esquemas en `app/schemas/`, que sí se versionan: son el contrato de cada versión de la base y la referencia contra la que se escribe la migración siguiente.
 - **La versión sale de `CHANGELOG.md`** — el `versionName` y el `versionCode` se derivan del primer encabezado `## [x.y.z]`, no del `build.gradle.kts`. Ver [publicación](publicacion.md).
 - **`buildConfig = true`** — solo para `URL_ACTUALIZACIONES`: la dirección que consulta la app tiene que quedar dentro del APK, y este es el único camino para ponerla ahí sin escribirla a mano en el código.
-- **`androidx.fragment` fijado a mano** — `biometric` 1.1.0 arrastraba `fragment` 1.2.5, anterior a la API de `ActivityResult`: su `FragmentActivity` rechazaba los request codes de más de 16 bits que genera `activity`, y **cualquier** selector de archivos reventaba al abrirse. `biometric` 1.4.0 ya pide la 1.6.2, que no tiene ese problema, pero sin la línea de `libs.versions.toml` `fragment` bajaría a esa desde la 1.9.1 con la que se prueba la app.
+- **`androidx.fragment` fijado a mano** — `biometric` 1.1.0 arrastraba `fragment` 1.2.5, anterior a la API de `ActivityResult`: su `FragmentActivity` rechazaba los request codes de más de 16 bits que genera `activity`, y **cualquier** selector de archivos reventaba al abrirse. `biometric` 1.4.0 ya pide la 1.6.2, que no tiene ese problema, pero sin la línea de `libs.versions.toml` `fragment` bajaría a esa desde la 1.9.2 con la que se prueba la app.
 - **`testOptions.unitTests`** con `isIncludeAndroidResources` y `isReturnDefaultValues`, para que las pruebas en la JVM no tropiecen con las clases stub de Android.
 - **`release`** con `isMinifyEnabled` e `isShrinkResources`.
 

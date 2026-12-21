@@ -148,7 +148,7 @@ Decisiones que no son las de default, y por qué:
 - **`androidx.fragment` declarado a mano.** Nació porque `biometric:1.1.0` arrastraba
   `fragment:1.2.5`, anterior a la API de ActivityResult, y **cualquier** selector de archivos
   reventaba al abrirse. `biometric:1.4.0` ya pide la 1.6.2, que no tiene ese problema, pero
-  sin esa línea de `libs.versions.toml` `fragment` bajaría desde la 1.9.1 con la que se prueba.
+  sin esa línea de `libs.versions.toml` `fragment` bajaría desde la 1.9.2 con la que se prueba.
 
 ---
 
@@ -216,7 +216,7 @@ El sitio es un proyecto aparte y no pasa por Gradle. Pide Node 22.12 o superior
 cd web && npm ci && npm run dev
 ```
 
-- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.2 · Kotlin 2.4.21 · AGP 9.5.3 · Gradle 9.8.2
+- `minSdk` 26 · `targetSdk` 36 · `compileSdk` 37.2 · Kotlin 2.4.21 · AGP 9.5.3 · Gradle 9.9.4
 
 Entorno, comandos y convenciones con más detalle en [Desarrollo](docs/desarrollo.md).
 

@@ -19,6 +19,11 @@ Los enlaces van con dirección completa: el mismo texto se lee en GitHub, en el 
 ### Seguridad
 
 - **Las herramientas de compilación ya no arrastran una guava con una vulnerabilidad conocida.** El plugin de Android traía la 33.7.1, Lint la 33.4.0 y el procesador de Room la 33.2.1, las tres afectadas por [GHSA-xxph-c9ww-hj94](https://github.com/advisories/GHSA-xxph-c9ww-hj94); ahora el build exige la 33.7.2. No viajaba en el APK, pero corría en la máquina que firma las releases.
+- **La base cifrada pasa a SQLCipher 4.22.0, con SQLite 3.55.0.** Sus autores piden actualizar, sobre todo a quien abre bases o SQL que no controla: esa versión de SQLite trae muchas correcciones importantes. Sigue siendo SQLCipher 4, así que la base no cambia de formato y no hay nada que migrar.
+
+### Cambiado
+
+- Bibliotecas y herramientas al día, iguales en las dos apps: AndroidX Core 1.20.0, Fragment 1.9.2, KSP 2.3.16, Gradle 9.9.4, Spotless 8.12.0, el plugin del SBOM de CycloneDX 3.6.1 y Vite 8.4.4. Kotlin sigue en 2.4.21: CodeQL todavía no analiza Kotlin 2.5.
 
 ### Corregido
 
