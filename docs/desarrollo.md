@@ -309,6 +309,8 @@ git commit -am "Verifica las dependencias de <lo que suba el PR>" && git push
 
 [`scripts/actualiza-huellas.sh`](../scripts/actualiza-huellas.sh) corre las tareas de todos los flujos con `--write-verification-metadata sha256 --refresh-dependencies` y agrega el `aapt2` de Linux (ver abajo). No hace commit: el diff es la revisión.
 
+**Excepción: Kotlin 2.5.** El PR [#67](https://github.com/carlosalbertoxw/ollin-finanzas/pull/67) no se arregla con las huellas: espera a que CodeQL analice esa versión. No hay que tocarlo hasta entonces; ver la [decisión 6](decisiones/0006-kotlin-2-4-por-codeql.md).
+
 **Los parches y las menores se fusionan solos.** [`dependabot.yml`](../.github/workflows/dependabot.yml) activa el auto-merge en esos PR de Dependabot, y GitHub los fusiona cuando pasan los checks que el ruleset exige en `main`: compilar debug y release con las pruebas, el sitio y los tres análisis de CodeQL. Los de Gradle esperan a que se empujen sus huellas; los de las acciones y del sitio entran sin tocarlos. Las versiones mayores se revisan y se fusionan a mano.
 
 Las tareas son las que corren los flujos: si falta una, el flujo que la usa resolverá algo que no está en la lista y fallará. **`--refresh-dependencies` no es opcional.** Sin él, Gradle sirve de la caché local los POM padre y los BOM sin volver a pedirlos, no los apunta, y el runner, que empieza con la caché vacía, falla.
